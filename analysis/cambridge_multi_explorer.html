@@ -5,16 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Cambridge Open Data Explorer</title>
 
-  <!-- Leaflet -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-  <!-- Leaflet TimeDimension -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-timedimension@1.1.1/dist/leaflet.timedimension.control.min.css"/>
   <script src="https://cdn.jsdelivr.net/npm/iso8601-js-period@0.2.1/iso8601.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/leaflet-timedimension@1.1.1/dist/leaflet.timedimension.min.js"></script>
-
-  <!-- Google Fonts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
 
@@ -29,9 +25,7 @@
       --muted: #7a7a8a;
       --danger: #f54260;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     body {
       font-family: 'DM Mono', monospace;
       background: var(--bg);
@@ -42,16 +36,22 @@
       overflow: hidden;
     }
 
-    /* ── HEADER ── */
+    /* ── HEADER (flex column) ── */
     header {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 28px;
+      flex-direction: column;
       border-bottom: 1px solid var(--border);
       background: var(--panel);
       flex-shrink: 0;
-      gap: 20px;
+    }
+
+    /* ── TOP STRIP: always visible ── */
+    .header-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 28px;
+      gap: 16px;
     }
 
     .logo {
@@ -60,16 +60,70 @@
       font-size: 1.15rem;
       letter-spacing: -0.02em;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .logo span { color: var(--accent); }
 
-    /* ── DATASET SELECTOR ── */
-    .selector-wrap {
+    .header-strip-right {
       display: flex;
       align-items: center;
-      gap: 12px;
-      flex: 1;
-      max-width: 600px;
+      gap: 10px;
+    }
+
+    #header-summary {
+      font-size: 0.7rem;
+      color: var(--muted);
+      white-space: nowrap;
+      display: none; /* shown only when collapsed */
+    }
+    header.collapsed #header-summary { display: block; }
+
+    #header-toggle {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      cursor: pointer;
+      padding: 5px 10px;
+      white-space: nowrap;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    #header-toggle:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* ── COLLAPSIBLE BODY ── */
+    #header-body {
+      overflow: hidden;
+      max-height: 300px;
+      transition: max-height 0.3s ease, padding 0.3s ease;
+      padding: 0 28px 14px;
+    }
+    header.collapsed #header-body {
+      max-height: 0;
+      padding-bottom: 0;
+    }
+
+    /* ── DATASETS COLUMN ── */
+    .datasets-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 640px;
+    }
+
+    /* ── SINGLE DATASET ROW ── */
+    .dataset-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
     }
 
     .selector-label {
@@ -80,36 +134,153 @@
       white-space: nowrap;
     }
 
-    .custom-select-wrap {
+    /* ── SEARCHABLE SELECT ── */
+    .ss-wrap {
       position: relative;
       flex: 1;
     }
 
-    select {
+    .ss-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       width: 100%;
-      appearance: none;
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 9px 36px 9px 14px;
+      padding: 9px 14px;
       font-family: 'DM Mono', monospace;
       font-size: 0.8rem;
       cursor: pointer;
+      user-select: none;
+      transition: border-color 0.2s;
+      gap: 8px;
+    }
+    .ss-trigger:hover,
+    .ss-wrap.open .ss-trigger { border-color: var(--accent); }
+
+    .ss-trigger-text {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--muted);
+    }
+    .ss-trigger-text.chosen { color: var(--text); }
+
+    .ss-arrow {
+      color: var(--accent);
+      font-size: 0.65rem;
+      flex-shrink: 0;
+      transition: transform 0.2s;
+    }
+    .ss-wrap.open .ss-arrow { transform: rotate(180deg); }
+
+    /* ── DROPDOWN PANEL  (fixed so it escapes overflow:hidden header) ── */
+    .ss-panel {
+      display: none;
+      position: fixed;   /* JS sets top / left / width */
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      z-index: 9999;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+      min-width: 240px;
+    }
+    .ss-wrap.open .ss-panel { display: block; }
+
+    .ss-search-wrap {
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .ss-search {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 7px 10px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
       outline: none;
       transition: border-color 0.2s;
     }
-    select:hover, select:focus { border-color: var(--accent); }
+    .ss-search:focus { border-color: var(--accent2); }
+    .ss-search::placeholder { color: var(--muted); }
 
-    .select-arrow {
-      position: absolute;
-      right: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      pointer-events: none;
-      color: var(--accent);
-      font-size: 0.65rem;
+    .ss-list {
+      max-height: 240px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
     }
+    .ss-list::-webkit-scrollbar { width: 4px; }
+    .ss-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .ss-option {
+      padding: 9px 14px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      color: var(--text);
+      transition: background 0.12s;
+      border-bottom: 1px solid rgba(42,42,50,0.4);
+    }
+    .ss-option:last-child { border-bottom: none; }
+    .ss-option:hover { background: rgba(200,245,66,0.07); }
+    .ss-option.selected { color: var(--accent); }
+    .ss-option.placeholder { color: var(--muted); font-style: italic; }
+    .ss-option.hidden { display: none; }
+
+    .ss-no-results {
+      padding: 10px 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-style: italic;
+      display: none;
+    }
+    .ss-no-results.visible { display: block; }
+
+    /* ── REMOVE BUTTON ── */
+    .remove-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      cursor: pointer;
+      padding: 5px 9px;
+      line-height: 1;
+      transition: color 0.2s, border-color 0.2s;
+      flex-shrink: 0;
+    }
+    .remove-btn:hover { color: var(--danger); border-color: var(--danger); }
+
+    /* ── ADD DATASET BUTTON ── */
+    #add-dataset-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      cursor: pointer;
+      padding: 6px 12px;
+      letter-spacing: 0.04em;
+      transition: color 0.2s, border-color 0.2s;
+      align-self: flex-start;
+    }
+    #add-dataset-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+    #add-dataset-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      border-style: dashed;
+    }
+    #add-dataset-btn .plus { font-size: 1rem; line-height: 1; }
 
     /* ── LOAD BUTTON ── */
     #load-btn {
@@ -129,6 +300,98 @@
     #load-btn:hover { opacity: 0.88; }
     #load-btn:active { transform: scale(0.97); }
     #load-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    #clear-btn {
+      padding: 9px 22px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--muted);
+      border-radius: 6px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      transition: opacity 0.2s, transform 0.1s, color 0.2s, border-color 0.2s;
+    }
+    #clear-btn:hover { color: #fff; border-color: #fff; }
+    #clear-btn:active { transform: scale(0.97); }
+
+    /* ── CHART BUTTON ── */
+    .chart-btn {
+      padding: 5px 11px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.2s, border-color 0.2s, opacity 0.2s;
+      flex-shrink: 0;
+    }
+    .chart-btn:hover:not(:disabled) { color: var(--accent2); border-color: var(--accent2); }
+    .chart-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+
+    /* ── CHART MODAL ── */
+    #chart-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(0,0,0,0.65);
+      align-items: center;
+      justify-content: center;
+    }
+    #chart-modal.open { display: flex; }
+    #chart-modal-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px 28px 20px;
+      width: min(680px, 92vw);
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.7);
+    }
+    #chart-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    #chart-modal-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.95rem;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #chart-modal-close {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.2rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    #chart-modal-close:hover { color: var(--text); }
+    #chart-canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 260px;
+    }
 
     /* ── STATUS BAR ── */
     #status-bar {
@@ -153,17 +416,12 @@
     #status-bar.ready .dot   { background: var(--accent); }
     #status-bar.error .dot   { background: var(--danger); }
 
-    @keyframes pulse {
-      0%,100% { opacity: 1; } 50% { opacity: 0.3; }
-    }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
 
     /* ── MAP ── */
-    #map {
-      flex: 1;
-      width: 100%;
-    }
+    #map { flex: 1; width: 100%; }
 
-    /* ── OVERLAY SPLASH ── */
+    /* ── SPLASH ── */
     #splash {
       position: absolute;
       inset: 0;
@@ -179,7 +437,6 @@
       transition: opacity 0.4s;
     }
     #splash.hidden { opacity: 0; pointer-events: none; }
-
     .splash-title {
       font-family: 'Syne', sans-serif;
       font-size: 1.6rem;
@@ -187,10 +444,7 @@
       color: var(--text);
     }
     .splash-title span { color: var(--accent); }
-    .splash-sub {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
+    .splash-sub { font-size: 0.78rem; color: var(--muted); }
 
     /* ── LEGEND / INFO ── */
     .map-info {
@@ -204,13 +458,14 @@
       padding: 10px 14px;
       font-size: 0.72rem;
       color: var(--muted);
-      max-width: 220px;
+      max-width: 280px;
       display: none;
     }
     .map-info.visible { display: block; }
-    .map-info strong { color: var(--text); display: block; margin-bottom: 4px; }
+    .map-info strong { color: var(--text); display: block; margin-bottom: 6px; }
+    .legend-item { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
 
-    /* TimeDimension control theming */
     .leaflet-bar a {
       background: var(--panel) !important;
       color: var(--text) !important;
@@ -220,101 +475,68 @@
 </head>
 <body>
 
-<header>
-  <div class="logo">Cambridge <span>///</span> Open Data</div>
-
-  <div class="selector-wrap">
-    <span class="selector-label">Dataset</span>
-    <div class="custom-select-wrap">
-      <select id="dataset-select">
-        <!-- ════════════════════════════════════════════════════
-             ADD YOUR DATASETS HERE.
-             Format: <option value="SOCRATA_ID">Display Name</option>
-             The value must be the dataset ID from data.cambridgema.gov
-             ════════════════════════════════════════════════════ -->
-        <option value="">— choose a dataset —</option>
-        <option value="xuad-73uj">Crime Reports</option>
-        <option value="eey2-rv59">Cambridge Property Database FY2016-FY2026</option>
-        <option value="ybny-g9cv">Police Department Crash Data - Historical</option>
-        <option value="wxgv-w968">Short Term Rentals</option>
-        <option value="qu2z-8suj">Building Permits: Addition/Alteration</option>
-        <option value="9qm7-wbdc">Building Permits: New Construction</option>
-        <option value="2z9k-mv9g">Commonwealth Connect Service Requests</option>
-        <option value="urfm-usws">Board of Zoning Appeal Requests</option>
-        <option value="sx7w-cut7">Envision Cambridge Mobile Engagement Feedback</option>
-        <option value="whpw-w55x">Solar Installation Permits</option>
-        <option value="9fxi-einu">Cambridge Property Database FY2023</option>
-        <option value="kcfi-ackv">Demolition Permits</option>
-        <option value="jrxr-y9ty">Asbestos Removal Permits</option>
-        <option value="54vd-wdqj">Participatory Budgeting Ideas Submitted by Community Members</option>
-        <option value="4hgq-4f2b">Medical Events</option>
-        <option value="vj95-me7d">Tree Removal Permits</option>
-        <option value="agj6-qs4q">Swimming Pool Permits</option>
-        <option value="4bmb-xuad">Tent - Building Permits</option>
-        <option value="79ih-g44d">Roof - Building Permit</option>
-        <option value="f8su-kv88">Housing Code Violations</option>
-        <option value="4rb4-q8tj">Mechanical Permits</option>
-        <option value="vppe-a39w">Crane, Boom and Pump Truck Permits</option>
-        <option value="iect-ma2e">Food Establishment Permits</option>
-        <option value="k7qr-u489">Traffic Speed Studies (Historical)</option>
-        <option value="ddej-349p">Siding - Building Permit</option>
-        <option value="uz4w-baz5">Commonwealth Connect Service Requests - Rodent Sightings</option>
-        <option value="nuxx-d95m">Excavation Permits</option>
-        <option value="ryb9-qzmw">Sanitary Inspections</option>
-        <option value="ijm6-q7em">Citywide Bicycle Counts</option>
-        <option value="h6rx-ind5">Dumpster Permits</option>
-        <option value="cmy2-saf4">Sheet Metal Permits</option>
-        <option value="hvtc-3ab9">Electrical Permits</option>
-        <option value="kkn6-hyu9">Aggregated Street Occupancy Permits</option>
-        <option value="du4x-rm75">Sign Permits</option>
-        <option value="bstz-ic97">Commonwealth Connect Service Requests - Open Tickets</option>
-        <option value="8er6-fseb">Commonwealth Connect Service Requests - "Other" Category</option>
-        <option value="ryaf-48sr">Tobacco Licenses without Food Service</option>
-        <option value="b4k4-w9fk">Dewatering Permits</option>
-        <option value="ix2w-bkix">Temporary Food Service Permits</option>
-        <option value="v2zs-xwpu">Cambridge Property Database FY2022</option>
-        <option value="sr5i-tmfb">Moving Van Permits</option>
-        <option value="qugn-fei2">Cambridge Property Database FY2024</option>
-        <option value="rrgw-vvzj">Appliance Large Items Permits</option>
-        <option value="vydm-qk5p">Sidewalk Obstruction Permits</option>
-        <option value="qwvv-deed">Certificates of Occupancy</option>
-        <option value="8793-tet2">Plumbing Permits</option>
-        <option value="d89e-7wmt">Traffic Clearance Permits</option>
-        <option value="wa95-5fg7">Other Street Occupancy Permits</option>
-        <option value="xd4d-326b">Early Voting for 2016 Presidential Election</option>
-        <option value="4ixn-jz5x">Special Event Parking Permits</option>
-        <option value="3tvu-vurw">Funeral and Wake Parking</option>
-        <option value="wb6g-ebmw">Cambridge Property Database FY2025</option>
-        <option value="i2em-9w6g">Block Party Permits</option>
-        <option value="5a85-fb2s">Solar Installations</option>
-        <option value="c552-ny5k">Sprinkler and Standpipe Permits</option>
-        <option value="5cra-jws5">Gas Permits</option>
-        <option value="q2hw-5t8j">Curb Cut Permits</option>
-        <option value="k28p-e9kd">Moving Container or Crate Parking Permit</option>
-        <option value="a5s6-4529">Tool Truck Parking Permits</option>
-        <option value="4eya-y7ji">Electrical Maintenance Agreement</option>
-        <option value="4f7v-hjxa">Public Art Master Sheet</option>
-        <option value="a68d-rnzz">Public Art: Sidewalk Poetry</option>
-        <option value="taa9-avfg">Public Art Conservation and Maintenance Program</option>
-        <option value="q9yz-5w2v">Cottage Food Operation Permit</option>
-        <option value="tdg3-whvc">Application to Modify Building Plans</option>
-        <option value="waa7-ibdu">Cambridge Property Database FY2026</option>
-        <option value="3wsm-e5jx">Cambridge Permit Finder</option>
-        <option value="rh2v-p4tg">Stormwater Permits</option>
-        <option value="wyig-95wp">Dog License Internal</option>
-        <option value="99xk-ybak">Chargepoint - Aggregated Data</option>
-        <option value="9yq8-2u4k">Chargepoint - Station Data</option>
-        <option value="6qf3-rbkf">Snow and Ice Code Cases</option>
-        <option value="8xmj-thsm">Dumpster Parking Permits</option>
-      </select>
-      <span class="select-arrow">▼</span>
+<header id="app-header">
+  <!-- Always-visible strip -->
+  <div class="header-strip">
+    <div class="logo">Cambridge <span>///</span> Open Data</div>
+    <div class="header-strip-right">
+      <span id="header-summary"></span>
+      <button id="header-toggle">▲ Collapse</button>
+      <button id="load-btn">Load Map</button>
+      <button id="clear-btn">Clear</button>
     </div>
   </div>
 
-  <!-- Config: which fields to use for each dataset.
-       You can customise per-dataset in the JS CONFIG below. -->
-  <button id="load-btn">Load Map</button>
+  <!-- Collapsible body -->
+  <div id="header-body">
+    <div class="datasets-col">
+
+      <!-- Primary dataset row (slot 0 — cyan) -->
+      <div class="dataset-row" id="primary-row">
+        <div class="color-dot" style="background:#42d9f5;"></div>
+        <span class="selector-label">Dataset</span>
+        <div class="ss-wrap" id="primary-select" data-value="" data-label="" data-slot="0">
+          <div class="ss-trigger">
+            <span class="ss-trigger-text">— choose a dataset —</span>
+            <span class="ss-arrow">▼</span>
+          </div>
+          <div class="ss-panel">
+            <div class="ss-search-wrap">
+              <input class="ss-search" type="text" placeholder="Search datasets…" autocomplete="off"/>
+            </div>
+            <div class="ss-list"></div>
+            <div class="ss-no-results">No matches found.</div>
+          </div>
+        </div>
+        <button class="chart-btn" id="chart-btn-0" data-slot="0" disabled>⬡ Chart</button>
+      </div>
+
+      <!-- Extra dataset rows injected here -->
+      <div id="extra-datasets"></div>
+
+      <button id="add-dataset-btn">
+        <span class="plus">+</span> Add additional dataset
+      </button>
+
+    </div>
+  </div>
 </header>
+
+<!-- Chart Modal -->
+<div id="chart-modal">
+  <div id="chart-modal-box">
+    <div id="chart-modal-header">
+      <span id="chart-modal-title">
+        <span id="chart-modal-name"></span>
+        <small id="chart-modal-total" style="font-family:'DM Mono',monospace; font-size:0.72rem; color:var(--muted); font-weight:400;"></small>
+      </span>
+      <button id="chart-modal-close">✕</button>
+    </div>
+    <div id="chart-canvas-wrap">
+      <canvas id="chart-canvas"></canvas>
+    </div>
+  </div>
+</div>
 
 <div id="status-bar">
   <div class="dot"></div>
@@ -330,46 +552,313 @@
   </div>
 
   <div class="map-info" id="map-info">
-    <strong id="info-title"></strong>
-    <span id="info-count"></span> records loaded.<br/>
+    <strong>Loaded Datasets</strong>
+    <div id="legend-items"></div>
     Use the time slider to animate.
   </div>
 </div>
 
 <script>
 // ════════════════════════════════════════════════════════════
+//  DATASET LIST  (sorted A–Z)
+// ════════════════════════════════════════════════════════════
+const DATASETS = [
+  { id: "kkn6-hyu9", name: "Aggregated Street Occupancy Permits" },
+  { id: "rrgw-vvzj", name: "Appliance Large Items Permits" },
+  { id: "tdg3-whvc", name: "Application to Modify Building Plans" },
+  { id: "jrxr-y9ty", name: "Asbestos Removal Permits" },
+  { id: "i2em-9w6g", name: "Block Party Permits" },
+  { id: "urfm-usws", name: "Board of Zoning Appeal Requests" },
+  { id: "qu2z-8suj", name: "Building Permits: Addition/Alteration" },
+  { id: "9qm7-wbdc", name: "Building Permits: New Construction" },
+  { id: "3wsm-e5jx", name: "Cambridge Permit Finder" },
+  { id: "eey2-rv59", name: "Cambridge Property Database FY2016-FY2026" },
+  { id: "v2zs-xwpu", name: "Cambridge Property Database FY2022" },
+  { id: "9fxi-einu", name: "Cambridge Property Database FY2023" },
+  { id: "qugn-fei2", name: "Cambridge Property Database FY2024" },
+  { id: "wb6g-ebmw", name: "Cambridge Property Database FY2025" },
+  { id: "waa7-ibdu", name: "Cambridge Property Database FY2026" },
+  { id: "qwvv-deed", name: "Certificates of Occupancy" },
+  { id: "99xk-ybak", name: "Chargepoint - Aggregated Data" },
+  { id: "9yq8-2u4k", name: "Chargepoint - Station Data" },
+  { id: "ijm6-q7em", name: "Citywide Bicycle Counts" },
+  { id: "2z9k-mv9g", name: "Commonwealth Connect Service Requests" },
+  { id: "8er6-fseb", name: 'Commonwealth Connect Service Requests - "Other" Category' },
+  { id: "bstz-ic97", name: "Commonwealth Connect Service Requests - Open Tickets" },
+  { id: "uz4w-baz5", name: "Commonwealth Connect Service Requests - Rodent Sightings" },
+  { id: "q9yz-5w2v", name: "Cottage Food Operation Permit" },
+  { id: "vppe-a39w", name: "Crane, Boom and Pump Truck Permits" },
+  { id: "xuad-73uj", name: "Crime Reports" },
+  { id: "q2hw-5t8j", name: "Curb Cut Permits" },
+  { id: "kcfi-ackv", name: "Demolition Permits" },
+  { id: "b4k4-w9fk", name: "Dewatering Permits" },
+  { id: "wyig-95wp", name: "Dog License Internal" },
+  { id: "8xmj-thsm", name: "Dumpster Parking Permits" },
+  { id: "h6rx-ind5", name: "Dumpster Permits" },
+  { id: "xd4d-326b", name: "Early Voting for 2016 Presidential Election" },
+  { id: "4eya-y7ji", name: "Electrical Maintenance Agreement" },
+  { id: "hvtc-3ab9", name: "Electrical Permits" },
+  { id: "sx7w-cut7", name: "Envision Cambridge Mobile Engagement Feedback" },
+  { id: "nuxx-d95m", name: "Excavation Permits" },
+  { id: "iect-ma2e", name: "Food Establishment Permits" },
+  { id: "3tvu-vurw", name: "Funeral and Wake Parking" },
+  { id: "5cra-jws5", name: "Gas Permits" },
+  { id: "f8su-kv88", name: "Housing Code Violations" },
+  { id: "4rb4-q8tj", name: "Mechanical Permits" },
+  { id: "4hgq-4f2b", name: "Medical Events" },
+  { id: "k28p-e9kd", name: "Moving Container or Crate Parking Permit" },
+  { id: "sr5i-tmfb", name: "Moving Van Permits" },
+  { id: "wa95-5fg7", name: "Other Street Occupancy Permits" },
+  { id: "54vd-wdqj", name: "Participatory Budgeting Ideas Submitted by Community Members" },
+  { id: "8793-tet2", name: "Plumbing Permits" },
+  { id: "ybny-g9cv", name: "Police Department Crash Data - Historical" },
+  { id: "taa9-avfg", name: "Public Art Conservation and Maintenance Program" },
+  { id: "4f7v-hjxa", name: "Public Art Master Sheet" },
+  { id: "a68d-rnzz", name: "Public Art: Sidewalk Poetry" },
+  { id: "79ih-g44d", name: "Roof - Building Permit" },
+  { id: "ryb9-qzmw", name: "Sanitary Inspections" },
+  { id: "cmy2-saf4", name: "Sheet Metal Permits" },
+  { id: "wxgv-w968", name: "Short Term Rentals" },
+  { id: "vydm-qk5p", name: "Sidewalk Obstruction Permits" },
+  { id: "du4x-rm75", name: "Sign Permits" },
+  { id: "6qf3-rbkf", name: "Snow and Ice Code Cases" },
+  { id: "whpw-w55x", name: "Solar Installation Permits" },
+  { id: "5a85-fb2s", name: "Solar Installations" },
+  { id: "4ixn-jz5x", name: "Special Event Parking Permits" },
+  { id: "c552-ny5k", name: "Sprinkler and Standpipe Permits" },
+  { id: "rh2v-p4tg", name: "Stormwater Permits" },
+  { id: "agj6-qs4q", name: "Swimming Pool Permits" },
+  { id: "ix2w-bkix", name: "Temporary Food Service Permits" },
+  { id: "4bmb-xuad", name: "Tent - Building Permits" },
+  { id: "ryaf-48sr", name: "Tobacco Licenses without Food Service" },
+  { id: "a5s6-4529", name: "Tool Truck Parking Permits" },
+  { id: "d89e-7wmt", name: "Traffic Clearance Permits" },
+  { id: "k7qr-u489", name: "Traffic Speed Studies (Historical)" },
+  { id: "vj95-me7d", name: "Tree Removal Permits" },
+];
+
+// ════════════════════════════════════════════════════════════
+//  SLOT COLORS  — fixed per position, never reused
+//  0=cyan(primary)  1=orange  2=lime  3=purple  4=red
+//  (user to finalise slots 2–4 later)
+// ════════════════════════════════════════════════════════════
+const SLOT_COLORS = [
+  "#42d9f5",  // slot 0 — cyan  (primary)
+  "#f5a442",  // slot 1 — orange
+  "#c8f542",  // slot 2 — lime       ← placeholder, to be decided
+  "#c542f5",  // slot 3 — purple     ← placeholder, to be decided
+  "#f54260",  // slot 4 — red        ← placeholder, to be decided
+];
+const MAX_DATASETS = 5;
+
+// Tracks which slots are currently occupied (primary always holds slot 0)
+const usedSlots = new Set([0]);
+
+// ════════════════════════════════════════════════════════════
+//  SEARCHABLE SELECT COMPONENT
+// ════════════════════════════════════════════════════════════
+function populateSelect(wrap) {
+  const list = wrap.querySelector(".ss-list");
+  list.innerHTML = "";
+
+  const ph = document.createElement("div");
+  ph.className = "ss-option placeholder";
+  ph.dataset.value = "";
+  ph.textContent = "— choose a dataset —";
+  list.appendChild(ph);
+
+  for (const ds of DATASETS) {
+    const opt = document.createElement("div");
+    opt.className = "ss-option";
+    opt.dataset.value = ds.id;
+    opt.textContent = ds.name;
+    list.appendChild(opt);
+  }
+}
+
+function openSelect(wrap) {
+  closeAllSelects();
+  const trigger = wrap.querySelector(".ss-trigger");
+  const panel   = wrap.querySelector(".ss-panel");
+  const rect    = trigger.getBoundingClientRect();
+
+  // Position panel below trigger (fixed so it escapes any overflow:hidden ancestor)
+  panel.style.left  = rect.left + "px";
+  panel.style.width = rect.width + "px";
+  panel.style.top   = (rect.bottom + 4) + "px";
+
+  wrap.classList.add("open");
+
+  const search = wrap.querySelector(".ss-search");
+  search.value = "";
+  filterOptions(wrap, "");
+  search.focus();
+}
+
+function initSelect(wrap) {
+  populateSelect(wrap);
+
+  const trigger  = wrap.querySelector(".ss-trigger");
+  const trigText = wrap.querySelector(".ss-trigger-text");
+  const search   = wrap.querySelector(".ss-search");
+  const list     = wrap.querySelector(".ss-list");
+
+  trigger.addEventListener("click", e => {
+    e.stopPropagation();
+    if (wrap.classList.contains("open")) {
+      closeAllSelects();
+    } else {
+      openSelect(wrap);
+    }
+  });
+
+  search.addEventListener("input", () => filterOptions(wrap, search.value));
+  wrap.querySelector(".ss-panel").addEventListener("click", e => e.stopPropagation());
+
+  list.addEventListener("click", e => {
+    const opt = e.target.closest(".ss-option");
+    if (!opt) return;
+    const value = opt.dataset.value;
+    const label = opt.textContent;
+    wrap.dataset.value = value;
+    wrap.dataset.label = label;
+    trigText.textContent = value ? label : "— choose a dataset —";
+    trigText.classList.toggle("chosen", !!value);
+    list.querySelectorAll(".ss-option").forEach(o => o.classList.remove("selected"));
+    opt.classList.add("selected");
+    closeAllSelects();
+  });
+}
+
+function filterOptions(wrap, query) {
+  const list      = wrap.querySelector(".ss-list");
+  const noResults = wrap.querySelector(".ss-no-results");
+  const q         = query.trim().toLowerCase();
+  let visible     = 0;
+  list.querySelectorAll(".ss-option").forEach(opt => {
+    const match = !q || opt.textContent.toLowerCase().includes(q);
+    opt.classList.toggle("hidden", !match);
+    if (match) visible++;
+  });
+  noResults.classList.toggle("visible", visible === 0);
+}
+
+function closeAllSelects() {
+  document.querySelectorAll(".ss-wrap.open").forEach(w => w.classList.remove("open"));
+}
+
+document.addEventListener("click", closeAllSelects);
+window.addEventListener("resize", closeAllSelects);
+
+// Init primary select
+initSelect(document.getElementById("primary-select"));
+
+// ════════════════════════════════════════════════════════════
+//  HEADER COLLAPSE TOGGLE
+// ════════════════════════════════════════════════════════════
+const appHeader    = document.getElementById("app-header");
+const headerToggle = document.getElementById("header-toggle");
+
+headerToggle.addEventListener("click", () => {
+  const collapsed = appHeader.classList.toggle("collapsed");
+  headerToggle.textContent = collapsed ? "▼ Expand" : "▲ Collapse";
+  closeAllSelects();
+  // After the 0.3s CSS transition, tell Leaflet the container resized
+  setTimeout(() => map.invalidateSize(), 310);
+});
+
+function updateHeaderSummary() {
+  const count = usedSlots.size;
+  document.getElementById("header-summary").textContent =
+    count === 1 ? "1 dataset" : `${count} datasets`;
+}
+
+// ════════════════════════════════════════════════════════════
+//  EXTRA DATASET ROWS  (max 5 total, each slot gets its color)
+// ════════════════════════════════════════════════════════════
+function getNextFreeSlot() {
+  for (let i = 1; i < MAX_DATASETS; i++) {
+    if (!usedSlots.has(i)) return i;
+  }
+  return null;
+}
+
+function updateAddBtn() {
+  const btn = document.getElementById("add-dataset-btn");
+  const full = usedSlots.size >= MAX_DATASETS;
+  btn.disabled = full;
+  btn.title    = full ? `Maximum of ${MAX_DATASETS} datasets reached` : "";
+}
+
+function addDatasetRow() {
+  const slot = getNextFreeSlot();
+  if (slot === null) return;
+  usedSlots.add(slot);
+
+  const color  = SLOT_COLORS[slot];
+  const wrapId = `extra-select-${slot}`;
+  const rowId  = `extra-row-${slot}`;
+
+  const row = document.createElement("div");
+  row.className = "dataset-row";
+  row.id = rowId;
+  row.innerHTML = `
+    <div class="color-dot" style="background:${color};"></div>
+    <span class="selector-label">Dataset</span>
+    <div class="ss-wrap" id="${wrapId}" data-value="" data-label="" data-slot="${slot}">
+      <div class="ss-trigger">
+        <span class="ss-trigger-text">— choose a dataset —</span>
+        <span class="ss-arrow">▼</span>
+      </div>
+      <div class="ss-panel">
+        <div class="ss-search-wrap">
+          <input class="ss-search" type="text" placeholder="Search datasets…" autocomplete="off"/>
+        </div>
+        <div class="ss-list"></div>
+        <div class="ss-no-results">No matches found.</div>
+      </div>
+    </div>
+    <button class="chart-btn" id="chart-btn-${slot}" data-slot="${slot}" disabled>⬡ Chart</button>
+    <button class="remove-btn" onclick="removeDatasetRow('${rowId}', ${slot})">✕</button>
+  `;
+  document.getElementById("extra-datasets").appendChild(row);
+  initSelect(document.getElementById(wrapId));
+  updateAddBtn();
+  updateHeaderSummary();
+}
+
+function removeDatasetRow(rowId, slot) {
+  document.getElementById(rowId).remove();
+  usedSlots.delete(slot);
+  updateAddBtn();
+  updateHeaderSummary();
+}
+
+document.getElementById("add-dataset-btn").addEventListener("click", addDatasetRow);
+
+// ════════════════════════════════════════════════════════════
 //  CONFIGURATION
-//  For each dataset ID, define which column holds the
-//  timestamp and (optionally) lat/lng column names.
-//  Defaults are used when a dataset isn't listed here.
 // ════════════════════════════════════════════════════════════
 const DATASET_CONFIG = {
   "2z9k-mv9g": {
-    label:      "Commonwealth Connect Service Requests",
-    timeField:  "ticket_created_date_time",
-    latField:   "lat",
-    lngField:   "lng",
-    popupFn:    r => `<b>${r.issue_type || "Issue"}</b><br/>${r.address || ""}`,
-    color:      "#c8f542",
-    limit:      50000,
+    label:     "Commonwealth Connect Service Requests",
+    timeField: "ticket_created_date_time",
+    latField:  "lat",
+    lngField:  "lng",
+    popupFn:   r => `<b>${r.issue_type || "Issue"}</b><br/>${r.address || ""}`,
+    limit:     50000,
   },
-  // Add more overrides here as needed:
-  // "ANOTHER_ID": { timeField: "date", latField: "latitude", lngField: "longitude", color: "#42d9f5" },
-
-  // ── DEFAULT (used when dataset isn't listed above) ──
   _default: {
-    timeField:  "date",
-    latField:   "latitude",
-    lngField:   "longitude",
-    popupFn:    r => JSON.stringify(r).slice(0, 120),
-    color:      "#42d9f5",
-    limit:      50000,
+    timeField: "date",
+    latField:  "latitude",
+    lngField:  "longitude",
+    popupFn:   r => JSON.stringify(r).slice(0, 120),
+    limit:     50000,
   }
 };
 
-// ── Socrata settings ──
 const DOMAIN    = "data.cambridgema.gov";
-const APP_TOKEN = "1o9k7RLXKVEj2AAQGtL9sMZqo"; // reuse token from notebook
+const APP_TOKEN = "1o9k7RLXKVEj2AAQGtL9sMZqo";
 
 // ════════════════════════════════════════════════════════════
 //  MAP INIT
@@ -378,6 +867,7 @@ const map = L.map("map", {
   center: [42.3736, -71.1097],
   zoom: 13,
   zoomControl: true,
+  attributionControl: false,
 });
 
 L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
@@ -390,54 +880,45 @@ L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
 //  STATE
 // ════════════════════════════════════════════════════════════
 let timeDimension = null;
-let tdLayer       = null;
 let tdControl     = null;
-let geoLayer      = null;
+let activeLayers  = [];
 
 // ════════════════════════════════════════════════════════════
 //  HELPERS
 // ════════════════════════════════════════════════════════════
 function setStatus(msg, state = "") {
-  const bar  = document.getElementById("status-bar");
-  const text = document.getElementById("status-text");
-  bar.className = state;
-  text.textContent = msg;
+  document.getElementById("status-bar").className = state;
+  document.getElementById("status-text").textContent = msg;
 }
 
 function clearMapLayers() {
   if (tdControl) { map.removeControl(tdControl); tdControl = null; }
-  if (tdLayer)   { map.removeLayer(tdLayer);     tdLayer   = null; }
-  if (geoLayer)  { map.removeLayer(geoLayer);    geoLayer  = null; }
-  if (timeDimension) {
-    map.timeDimension = null;
-    timeDimension = null;
+  for (const { geoLayer, tdLayer } of activeLayers) {
+    if (tdLayer)  map.removeLayer(tdLayer);
+    if (geoLayer) map.removeLayer(geoLayer);
   }
+  activeLayers = [];
+  if (timeDimension) { map.timeDimension = null; timeDimension = null; }
 }
 
 // ════════════════════════════════════════════════════════════
 //  FETCH DATA FROM SOCRATA
 // ════════════════════════════════════════════════════════════
 async function fetchDataset(datasetId, cfg) {
-  const limit = cfg.limit || 50000;
-  // Use $select to only pull needed columns, filter rows missing coords
   const url = `https://${DOMAIN}/resource/${datasetId}.json` +
-    `?$limit=${limit}` +
-    `&$$app_token=${APP_TOKEN}`;
-
+    `?$limit=${cfg.limit || 50000}&$$app_token=${APP_TOKEN}`;
   const resp = await fetch(url);
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-  return await resp.json();
+  return resp.json();
 }
 
 // ════════════════════════════════════════════════════════════
 //  AUTO-DETECT FIELD NAMES
-//  Mirrors the Python filter: lat / lng|lon / date|time
 // ════════════════════════════════════════════════════════════
 function detectFields(rows, cfgOverride) {
   if (!rows || rows.length === 0) return null;
   const cols = Object.keys(rows[0]);
 
-  // Use config override only if it was explicitly set (not the _default placeholder values)
   const useLat  = cfgOverride.latField  && cfgOverride.latField  !== "latitude";
   const useLng  = cfgOverride.lngField  && cfgOverride.lngField  !== "longitude";
   const useTime = cfgOverride.timeField && cfgOverride.timeField !== "date";
@@ -447,19 +928,18 @@ function detectFields(rows, cfgOverride) {
   const timeField = useTime ? cfgOverride.timeField : cols.find(c => c.toLowerCase().includes("date") || c.toLowerCase().includes("time"));
 
   if (!latField || !lngField || !timeField) {
-    console.warn("Field auto-detect failed. Available columns:", cols);
+    console.warn("Field auto-detect failed. Columns:", cols);
     return null;
   }
-  console.log(`Fields → lat:"${latField}" lng:"${lngField}" time:"${timeField}"`);
   return { latField, lngField, timeField };
 }
 
 // ════════════════════════════════════════════════════════════
-//  BUILD GEOJSON FEATURE COLLECTION
+//  BUILD GEOJSON
 // ════════════════════════════════════════════════════════════
 function buildGeoJSON(rows, cfg) {
   const fields = detectFields(rows, cfg);
-  if (!fields) return { type: "FeatureCollection", features: [], _noFields: true };
+  if (!fields) return { type: "FeatureCollection", features: [] };
 
   const { latField, lngField, timeField } = fields;
   const features = [];
@@ -469,135 +949,365 @@ function buildGeoJSON(rows, cfg) {
     const rawTime = row[timeField];
     const rawLat  = parseFloat(row[latField]);
     const rawLng  = parseFloat(row[lngField]);
-
     if (!rawTime || isNaN(rawLat) || isNaN(rawLng)) { skipped++; continue; }
 
-    const iso = new Date(rawTime).toISOString();
     features.push({
       type: "Feature",
       geometry: { type: "Point", coordinates: [rawLng, rawLat] },
       properties: {
-        time:  iso,
+        time: new Date(rawTime).toISOString(),
         popup: cfg.popupFn
           ? cfg.popupFn(row)
           : Object.entries(row).slice(0, 5).map(([k,v]) => `<b>${k}</b>: ${v}`).join("<br/>"),
       }
     });
   }
-
-  console.log(`Built ${features.length} features, skipped ${skipped} (missing data).`);
+  console.log(`Built ${features.length} features, skipped ${skipped}.`);
   return { type: "FeatureCollection", features };
 }
 
 // ════════════════════════════════════════════════════════════
-//  RENDER TIME-LAPSE MAP
+//  RENDER TIME-LAPSE MAP  (multi-dataset)
 // ════════════════════════════════════════════════════════════
-function renderTimeMap(geojson, cfg, label) {
+function renderTimeMap(datasets) {
   clearMapLayers();
 
-  // Sort by time
-  geojson.features.sort((a, b) => a.properties.time.localeCompare(b.properties.time));
+  const allTimes = datasets
+    .flatMap(d => d.geojson.features.map(f => f.properties.time))
+    .sort();
 
-  const times = geojson.features.map(f => f.properties.time);
-  const minT  = times[0];
-  const maxT  = times[times.length - 1];
+  const minT = allTimes[0];
+  const maxT = allTimes[allTimes.length - 1];
 
-  // Set up TimeDimension
-  timeDimension = L.timeDimension({
-    timeInterval: `${minT}/${maxT}`,
-    period: "P1W",
-  });
+  timeDimension = L.timeDimension({ timeInterval: `${minT}/${maxT}`, period: "P1W" });
   map.timeDimension = timeDimension;
 
   tdControl = L.control.timeDimension({
     timeDimension,
-    position:          "bottomright",
-    autoPlay:          false,
-    loopButton:        true,
-    backButton:        true,
+    position: "bottomright",
+    autoPlay: false,
+    loopButton: true,
+    backButton: true,
     timeSliderDragUpdate: true,
-    playerOptions: {
-      transitionTime: 200,
-      loop: false,
-      startOver: true,
-    },
+    playerOptions: { transitionTime: 200, loop: false, startOver: true },
   }).addTo(map);
 
-  // Build a base GeoJSON layer with colour from config
-  const dotColor = cfg.color || "#c8f542";
-
-  geoLayer = L.geoJSON(geojson, {
-    pointToLayer: (feature, latlng) =>
-      L.circleMarker(latlng, {
-        radius:      5,
-        fillColor:   dotColor,
-        color:       "transparent",
-        fillOpacity: 0.75,
-        weight:      0,
-      }),
-    onEachFeature: (feature, layer) => {
-      if (feature.properties.popup)
-        layer.bindPopup(feature.properties.popup);
-    },
+  // Override the loop/swirl button to reset to the first time step instead of toggling loop.
+  requestAnimationFrame(() => {
+    const loopBtn = tdControl.getContainer().querySelector('.timecontrol-loop');
+    if (loopBtn) {
+      const fresh = loopBtn.cloneNode(true); // clone strips all existing listeners
+      loopBtn.replaceWith(fresh);
+      fresh.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (timeDimension) timeDimension.setCurrentTimeIndex(0);
+      });
+    }
   });
 
-  // Wrap with TimeDimension
-  tdLayer = L.timeDimension.layer.geoJson(geoLayer, {
-    updateTimeDimension: false,
-    duration:            "P1M",
-    addlastPoint:        false,
-    waitForReady:        true,
-  }).addTo(map);
+  for (const { geojson, color } of datasets) {
+    geojson.features.sort((a, b) => a.properties.time.localeCompare(b.properties.time));
 
-  // Info box
-  const infoEl    = document.getElementById("map-info");
-  document.getElementById("info-title").textContent = label;
-  document.getElementById("info-count").textContent = geojson.features.length.toLocaleString();
-  infoEl.classList.add("visible");
+    const geoLayer = L.geoJSON(geojson, {
+      pointToLayer: (feature, latlng) =>
+        L.circleMarker(latlng, {
+          radius: 5, fillColor: color,
+          color: "transparent", fillOpacity: 0.75, weight: 0,
+        }),
+      onEachFeature: (feature, layer) => {
+        if (feature.properties.popup) layer.bindPopup(feature.properties.popup);
+      },
+    });
 
-  // Hide splash
+    const tdLayer = L.timeDimension.layer.geoJson(geoLayer, {
+      updateTimeDimension: false, duration: "P1M",
+      addlastPoint: false, waitForReady: true,
+    }).addTo(map);
+
+    activeLayers.push({ geoLayer, tdLayer });
+  }
+
+  document.getElementById("legend-items").innerHTML = datasets.map(d =>
+    `<div class="legend-item">
+       <div class="legend-dot" style="background:${d.color};"></div>
+       <span>${d.label} — ${d.geojson.features.length.toLocaleString()} records</span>
+     </div>`
+  ).join("");
+  document.getElementById("map-info").classList.add("visible");
   document.getElementById("splash").classList.add("hidden");
+}
+
+// ════════════════════════════════════════════════════════════
+//  COLLECT SELECTIONS
+// ════════════════════════════════════════════════════════════
+function collectSelections() {
+  const selections = [];
+
+  // Primary (slot 0)
+  const primary = document.getElementById("primary-select");
+  if (primary.dataset.value) {
+    selections.push({
+      datasetId: primary.dataset.value,
+      label:     primary.dataset.label,
+      color:     SLOT_COLORS[0],
+      slot:      0,
+    });
+  }
+
+  // Extra rows — color from slot index
+  document.querySelectorAll("#extra-datasets .ss-wrap").forEach(wrap => {
+    if (wrap.dataset.value) {
+      const slot = parseInt(wrap.dataset.slot, 10);
+      selections.push({
+        datasetId: wrap.dataset.value,
+        label:     wrap.dataset.label,
+        color:     SLOT_COLORS[slot] || SLOT_COLORS[1],
+        slot,
+      });
+    }
+  });
+
+  return selections;
 }
 
 // ════════════════════════════════════════════════════════════
 //  MAIN LOAD HANDLER
 // ════════════════════════════════════════════════════════════
 document.getElementById("load-btn").addEventListener("click", async () => {
-  const select    = document.getElementById("dataset-select");
-  const datasetId = select.value;
-  const label     = select.options[select.selectedIndex].text;
+  // Auto-close any extra rows where no dataset was selected
+  document.querySelectorAll("#extra-datasets .dataset-row").forEach(row => {
+    const wrap = row.querySelector(".ss-wrap");
+    if (!wrap || !wrap.dataset.value) {
+      const slot = parseInt(wrap ? wrap.dataset.slot : 0, 10);
+      removeDatasetRow(row.id, slot);
+    }
+  });
 
-  if (!datasetId || datasetId.startsWith("REPLACE")) {
-    setStatus("Please choose a valid dataset first.", "error");
+  const selections = collectSelections();
+  if (selections.length === 0) {
+    setStatus("Please choose at least one dataset first.", "error");
     return;
   }
 
-  const cfg = DATASET_CONFIG[datasetId] || DATASET_CONFIG._default;
-
   document.getElementById("load-btn").disabled = true;
   document.getElementById("map-info").classList.remove("visible");
-  setStatus(`Fetching "${label}" from data.cambridgema.gov …`, "loading");
+  setStatus(`Fetching ${selections.length} dataset(s)…`, "loading");
 
   try {
-    const rows = await fetchDataset(datasetId, cfg);
-    setStatus(`Building map from ${rows.length.toLocaleString()} records …`, "loading");
+    const fetched = await Promise.all(
+      selections.map(async ({ datasetId, label, color, slot }) => {
+        const cfg  = DATASET_CONFIG[datasetId] || DATASET_CONFIG._default;
+        const rows = await fetchDataset(datasetId, cfg);
+        return { label, color, cfg, rows, slot };
+      })
+    );
 
-    const geojson = buildGeoJSON(rows, cfg);
+    setStatus(`Building map from ${fetched.reduce((s, d) => s + d.rows.length, 0).toLocaleString()} records…`, "loading");
 
-    if (geojson.features.length === 0) {
-      setStatus("No mappable records found — check that this dataset has lat/lng and date columns.", "error");
+    const datasets = [];
+    for (const { label, color, cfg, rows, slot } of fetched) {
+      const geojson = buildGeoJSON(rows, cfg);
+      if (geojson.features.length === 0) { console.warn(`No mappable records for "${label}".`); continue; }
+      datasets.push({ geojson, cfg, color, label, slot });
+    }
+
+    if (datasets.length === 0) {
+      setStatus("No mappable records found — check that these datasets have lat/lng and date columns.", "error");
       document.getElementById("load-btn").disabled = false;
       return;
     }
 
-    renderTimeMap(geojson, cfg, label);
-    setStatus(`Loaded ${geojson.features.length.toLocaleString()} records from "${label}". Use the timeline to explore.`, "ready");
+    renderTimeMap(datasets);
+    enableChartButtons(datasets);
+
+    const total  = datasets.reduce((s, d) => s + d.geojson.features.length, 0);
+    const labels = datasets.map(d => `"${d.label}"`).join(", ");
+    setStatus(`Loaded ${total.toLocaleString()} records from ${labels}. Use the timeline to explore.`, "ready");
+
   } catch (err) {
     console.error(err);
     setStatus(`Error: ${err.message}`, "error");
   }
 
   document.getElementById("load-btn").disabled = false;
+});
+
+// ════════════════════════════════════════════════════════════
+//  CHART FEATURE
+// ════════════════════════════════════════════════════════════
+
+// Stores loaded GeoJSON features keyed by slot index
+const slotData = {};
+let activeChart = null;
+
+function enableChartButtons(datasets) {
+  // First disable all chart buttons
+  document.querySelectorAll(".chart-btn").forEach(btn => {
+    btn.disabled = true;
+  });
+  // Enable only buttons whose slot has loaded data
+  for (const { slot, label, color, geojson } of datasets) {
+    slotData[slot] = { label, color, features: geojson.features };
+    const btn = document.getElementById(`chart-btn-${slot}`);
+    if (btn) btn.disabled = false;
+  }
+}
+
+function disableChartButtons() {
+  document.querySelectorAll(".chart-btn").forEach(btn => btn.disabled = true);
+  for (const key in slotData) delete slotData[key];
+}
+
+function aggregateByMonth(features) {
+  const counts = {};
+  for (const f of features) {
+    const t = f.properties.time;
+    if (!t) continue;
+    const month = t.slice(0, 7); // "YYYY-MM"
+    counts[month] = (counts[month] || 0) + 1;
+  }
+  const sorted = Object.keys(counts).sort();
+  return {
+    labels: sorted.map(m => {
+      const [y, mo] = m.split("-");
+      return new Date(+y, +mo - 1, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+    }),
+    values: sorted.map(m => counts[m]),
+  };
+}
+
+function openChartModal(slot) {
+  const data = slotData[slot];
+  if (!data) return;
+
+  const { labels, values } = aggregateByMonth(data.features);
+
+  const total = values.reduce((s, v) => s + v, 0);
+  document.getElementById("chart-modal-name").textContent = `${data.label} — records per month`;
+  document.getElementById("chart-modal-total").textContent = `${total.toLocaleString()} total records`;
+  document.getElementById("chart-modal").classList.add("open");
+
+  // Destroy previous chart instance if any
+  if (activeChart) { activeChart.destroy(); activeChart = null; }
+
+  const ctx = document.getElementById("chart-canvas").getContext("2d");
+  activeChart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels,
+      datasets: [{
+        data: values,
+        borderColor: data.color,
+        backgroundColor: data.color + "22",
+        borderWidth: 2,
+        pointRadius: 0,
+        pointHoverRadius: 5,
+        fill: true,
+        tension: 0.3,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: {
+        mode: "index",
+        intersect: false,
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: "#16161a",
+          borderColor: "#2a2a32",
+          borderWidth: 1,
+          titleColor: "#e8e8ee",
+          bodyColor: "#e8e8ee",
+          padding: 10,
+          callbacks: {
+            label: ctx => ` ${ctx.parsed.y.toLocaleString()} records`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          ticks: { color: "#7a7a8a", maxRotation: 45, autoSkip: true, maxTicksLimit: 18 },
+          grid:  { color: "#2a2a32" },
+        },
+        y: {
+          ticks: { color: "#7a7a8a" },
+          grid:  { color: "#2a2a32" },
+          beginAtZero: true,
+        },
+      },
+    },
+    plugins: [{
+      id: "crosshair",
+      afterDraw(chart) {
+        const { ctx, tooltip, chartArea: { top, bottom } } = chart;
+        if (!tooltip || !tooltip._active || tooltip._active.length === 0) return;
+        const x = tooltip._active[0].element.x;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x, bottom);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(255,255,255,0.2)";
+        ctx.setLineDash([4, 4]);
+        ctx.stroke();
+        ctx.restore();
+      },
+    }],
+  });
+}
+
+document.getElementById("chart-modal-close").addEventListener("click", () => {
+  document.getElementById("chart-modal").classList.remove("open");
+  if (activeChart) { activeChart.destroy(); activeChart = null; }
+});
+document.getElementById("chart-modal").addEventListener("click", e => {
+  if (e.target === document.getElementById("chart-modal")) {
+    document.getElementById("chart-modal-close").click();
+  }
+});
+
+// Wire up chart buttons (primary is static; extras are dynamic via delegation)
+document.getElementById("chart-btn-0").addEventListener("click", () => openChartModal(0));
+document.getElementById("extra-datasets").addEventListener("click", e => {
+  const btn = e.target.closest(".chart-btn");
+  if (btn) openChartModal(parseInt(btn.dataset.slot, 10));
+});
+
+// ════════════════════════════════════════════════════════════
+//  CLEAR HANDLER
+// ════════════════════════════════════════════════════════════
+document.getElementById("clear-btn").addEventListener("click", () => {
+  // Clear map layers and time dimension
+  clearMapLayers();
+
+  // Remove all extra dataset rows
+  document.querySelectorAll("#extra-datasets .dataset-row").forEach(row => {
+    const wrap = row.querySelector(".ss-wrap");
+    const slot = wrap ? parseInt(wrap.dataset.slot, 10) : 0;
+    usedSlots.delete(slot);
+    row.remove();
+  });
+
+  // Reset primary select to placeholder
+  const primary = document.getElementById("primary-select");
+  primary.dataset.value = "";
+  primary.dataset.label = "";
+  primary.querySelector(".ss-trigger-text").textContent = "— choose a dataset —";
+  primary.querySelector(".ss-trigger-text").classList.remove("chosen");
+
+  // Reset UI state
+  disableChartButtons();
+  document.getElementById("chart-modal").classList.remove("open");
+  if (activeChart) { activeChart.destroy(); activeChart = null; }
+  document.getElementById("map-info").classList.remove("visible");
+  document.getElementById("splash").classList.remove("hidden");
+  updateAddBtn();
+  updateHeaderSummary();
+  setStatus("Select a dataset and click Load Map.");
 });
 </script>
 </body>
