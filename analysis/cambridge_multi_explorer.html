@@ -318,7 +318,7 @@
     #clear-btn:hover { color: #fff; border-color: #fff; }
     #clear-btn:active { transform: scale(0.97); }
 
-    /* ── CHART BUTTON ── */
+    /* ── CHART BUTTON (per-row) ── */
     .chart-btn {
       padding: 5px 11px;
       background: transparent;
@@ -363,6 +363,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      flex-shrink: 0;
     }
     #chart-modal-title {
       font-family: 'Syne', sans-serif;
@@ -371,9 +372,6 @@
       display: flex;
       flex-direction: column;
       gap: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
     #chart-modal-close {
       background: transparent;
@@ -387,10 +385,83 @@
       flex-shrink: 0;
     }
     #chart-modal-close:hover { color: var(--text); }
-    #chart-canvas-wrap {
+    #chart-modal-canvas-wrap {
       position: relative;
       flex: 1;
       min-height: 260px;
+    }
+
+    /* ── CHART PANEL ── */
+    #chart-panel {
+      width: 38%;
+      min-width: 280px;
+      max-width: 520px;
+      border-left: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    #chart-panel-empty {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-align: center;
+      padding: 24px;
+    }
+    #chart-panel-content {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+      padding: 16px 18px 10px;
+      gap: 10px;
+    }
+    #chart-panel-header {
+      flex-shrink: 0;
+    }
+    #chart-panel-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.82rem;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    #chart-panel-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .chart-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+    .chart-legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .chart-legend-label {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .chart-legend-total {
+      flex-shrink: 0;
+      color: var(--muted);
+    }
+    #chart-canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
     }
 
     /* ── STATUS BAR ── */
@@ -522,7 +593,7 @@
   </div>
 </header>
 
-<!-- Chart Modal -->
+<!-- Per-dataset chart modal -->
 <div id="chart-modal">
   <div id="chart-modal-box">
     <div id="chart-modal-header">
@@ -532,8 +603,8 @@
       </span>
       <button id="chart-modal-close">✕</button>
     </div>
-    <div id="chart-canvas-wrap">
-      <canvas id="chart-canvas"></canvas>
+    <div id="chart-modal-canvas-wrap">
+      <canvas id="chart-modal-canvas"></canvas>
     </div>
   </div>
 </div>
@@ -543,18 +614,35 @@
   <span id="status-text">Select a dataset and click Load Map.</span>
 </div>
 
-<div style="position:relative; flex:1; display:flex;">
-  <div id="map"></div>
+<div style="flex:1; display:flex; min-height:0; overflow:hidden;">
+  <!-- Map wrapper -->
+  <div style="position:relative; flex:1; display:flex; min-width:0;">
+    <div id="map"></div>
 
-  <div id="splash">
-    <div class="splash-title">Cambridge <span>Open Data</span> Explorer</div>
-    <div class="splash-sub">Select a dataset above to begin.</div>
+    <div id="splash">
+      <div class="splash-title">Cambridge <span>Open Data</span> Explorer</div>
+      <div class="splash-sub">Select a dataset above to begin.</div>
+    </div>
+
+    <div class="map-info" id="map-info">
+      <strong>Loaded Datasets</strong>
+      <div id="legend-items"></div>
+      Use the time slider to animate.
+    </div>
   </div>
 
-  <div class="map-info" id="map-info">
-    <strong>Loaded Datasets</strong>
-    <div id="legend-items"></div>
-    Use the time slider to animate.
+  <!-- Chart panel -->
+  <div id="chart-panel">
+    <div id="chart-panel-empty">Load a dataset to see the chart.</div>
+    <div id="chart-panel-content">
+      <div id="chart-panel-header">
+        <div id="chart-panel-title">Records per Month</div>
+        <div id="chart-panel-legend"></div>
+      </div>
+      <div id="chart-canvas-wrap">
+        <canvas id="chart-canvas"></canvas>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -982,6 +1070,21 @@ function renderTimeMap(datasets) {
   timeDimension = L.timeDimension({ timeInterval: `${minT}/${maxT}`, period: "P1W" });
   map.timeDimension = timeDimension;
 
+  // Sync chart playhead whenever the map time changes
+  timeDimension.on("timeload", () => {
+    if (!sideChart || !chartMonths.length) return;
+    const targetMonth = new Date(timeDimension.getCurrentTime()).toISOString().slice(0, 7);
+    // Binary search for closest month index
+    let lo = 0, hi = chartMonths.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (chartMonths[mid] < targetMonth) lo = mid + 1;
+      else hi = mid;
+    }
+    chartPlayheadIdx = lo;
+    sideChart.update("none");
+  });
+
   tdControl = L.control.timeDimension({
     timeDimension,
     position: "bottomright",
@@ -1119,7 +1222,7 @@ document.getElementById("load-btn").addEventListener("click", async () => {
     }
 
     renderTimeMap(datasets);
-    enableChartButtons(datasets);
+    renderSideChart(datasets);
 
     const total  = datasets.reduce((s, d) => s + d.geojson.features.length, 0);
     const labels = datasets.map(d => `"${d.label}"`).join(", ");
@@ -1134,30 +1237,12 @@ document.getElementById("load-btn").addEventListener("click", async () => {
 });
 
 // ════════════════════════════════════════════════════════════
-//  CHART FEATURE
+//  CHART PANEL
 // ════════════════════════════════════════════════════════════
 
-// Stores loaded GeoJSON features keyed by slot index
-const slotData = {};
-let activeChart = null;
-
-function enableChartButtons(datasets) {
-  // First disable all chart buttons
-  document.querySelectorAll(".chart-btn").forEach(btn => {
-    btn.disabled = true;
-  });
-  // Enable only buttons whose slot has loaded data
-  for (const { slot, label, color, geojson } of datasets) {
-    slotData[slot] = { label, color, features: geojson.features };
-    const btn = document.getElementById(`chart-btn-${slot}`);
-    if (btn) btn.disabled = false;
-  }
-}
-
-function disableChartButtons() {
-  document.querySelectorAll(".chart-btn").forEach(btn => btn.disabled = true);
-  for (const key in slotData) delete slotData[key];
-}
+let sideChart = null;
+let chartMonths = [];      // sorted "YYYY-MM" union across all loaded datasets
+let chartPlayheadIdx = -1; // current playhead position driven by TimeDimension
 
 function aggregateByMonth(features) {
   const counts = {};
@@ -1167,35 +1252,181 @@ function aggregateByMonth(features) {
     const month = t.slice(0, 7); // "YYYY-MM"
     counts[month] = (counts[month] || 0) + 1;
   }
-  const sorted = Object.keys(counts).sort();
-  return {
-    labels: sorted.map(m => {
-      const [y, mo] = m.split("-");
-      return new Date(+y, +mo - 1, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" });
-    }),
-    values: sorted.map(m => counts[m]),
-  };
+  return counts;
 }
+
+function renderSideChart(datasets) {
+  // Build sorted union of all months across every dataset
+  const monthSet = new Set();
+  datasets.forEach(d => d.geojson.features.forEach(f => {
+    if (f.properties.time) monthSet.add(f.properties.time.slice(0, 7));
+  }));
+  chartMonths = Array.from(monthSet).sort();
+  chartPlayheadIdx = -1;
+
+  const xLabels = chartMonths.map(m => {
+    const [y, mo] = m.split("-");
+    return new Date(+y, +mo - 1, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  });
+
+  // One Chart.js dataset per loaded dataset, aligned to chartMonths
+  const chartDatasets = datasets.map(d => {
+    const counts = aggregateByMonth(d.geojson.features);
+    return {
+      label: d.label,
+      data: chartMonths.map(m => counts[m] || 0),
+      borderColor: d.color,
+      backgroundColor: d.color + "22",
+      borderWidth: 2,
+      pointRadius: 0,
+      pointHoverRadius: 5,
+      fill: true,
+      tension: 0.3,
+    };
+  });
+
+  // Legend with colored dots + total counts
+  document.getElementById("chart-panel-legend").innerHTML = datasets.map(d =>
+    `<div class="chart-legend-item">
+       <span class="chart-legend-dot" style="background:${d.color}"></span>
+       <span class="chart-legend-label">${d.label}</span>
+       <span class="chart-legend-total">${d.geojson.features.length.toLocaleString()} records</span>
+     </div>`
+  ).join("");
+
+  // Populate slotData and enable per-row chart buttons
+  document.querySelectorAll(".chart-btn").forEach(btn => btn.disabled = true);
+  for (const k in slotData) delete slotData[k];
+  datasets.forEach(d => {
+    slotData[d.slot] = { label: d.label, color: d.color, features: d.geojson.features };
+    const btn = document.getElementById(`chart-btn-${d.slot}`);
+    if (btn) btn.disabled = false;
+  });
+
+  document.getElementById("chart-panel-empty").style.display = "none";
+  document.getElementById("chart-panel-content").style.display = "flex";
+
+  if (sideChart) { sideChart.destroy(); sideChart = null; }
+
+  const ctx = document.getElementById("chart-canvas").getContext("2d");
+  sideChart = new Chart(ctx, {
+    type: "line",
+    data: { labels: xLabels, datasets: chartDatasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: {
+          display: datasets.length > 1,
+          labels: { color: "#7a7a8a", boxWidth: 10, font: { family: "'DM Mono', monospace", size: 10 } },
+        },
+        tooltip: {
+          backgroundColor: "#16161a",
+          borderColor: "#2a2a32",
+          borderWidth: 1,
+          titleColor: "#e8e8ee",
+          bodyColor: "#e8e8ee",
+          padding: 10,
+          callbacks: {
+            label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()} records`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          ticks: { color: "#7a7a8a", maxRotation: 45, autoSkip: true, maxTicksLimit: 12 },
+          grid:  { color: "#2a2a32" },
+        },
+        y: {
+          ticks: { color: "#7a7a8a" },
+          grid:  { color: "#2a2a32" },
+          beginAtZero: true,
+        },
+      },
+    },
+    plugins: [
+      {
+        // Hover crosshair
+        id: "crosshair",
+        afterDraw(chart) {
+          const { ctx, tooltip, chartArea: { top, bottom } } = chart;
+          if (!tooltip || !tooltip._active || !tooltip._active.length) return;
+          const x = tooltip._active[0].element.x;
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(x, top);
+          ctx.lineTo(x, bottom);
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = "rgba(255,255,255,0.15)";
+          ctx.setLineDash([4, 4]);
+          ctx.stroke();
+          ctx.restore();
+        },
+      },
+      {
+        // Playhead — solid white line driven by TimeDimension
+        id: "playhead",
+        afterDraw(chart) {
+          if (chartPlayheadIdx < 0 || chartPlayheadIdx >= chartMonths.length) return;
+          const meta = chart.getDatasetMeta(0);
+          if (!meta.data || !meta.data[chartPlayheadIdx]) return;
+          const x = meta.data[chartPlayheadIdx].x;
+          const { ctx, chartArea: { top, bottom } } = chart;
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(x, top);
+          ctx.lineTo(x, bottom);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "rgba(255,255,255,0.75)";
+          ctx.setLineDash([]);
+          ctx.stroke();
+          ctx.restore();
+        },
+      },
+    ],
+  });
+}
+
+function clearSideChart() {
+  chartMonths = [];
+  chartPlayheadIdx = -1;
+  if (sideChart) { sideChart.destroy(); sideChart = null; }
+  document.getElementById("chart-panel-empty").style.display = "flex";
+  document.getElementById("chart-panel-content").style.display = "none";
+  // Disable all chart buttons and clear slot data
+  document.querySelectorAll(".chart-btn").forEach(btn => btn.disabled = true);
+  for (const k in slotData) delete slotData[k];
+}
+
+// ── Per-dataset modal chart ──────────────────────────────────
+const slotData = {};
+let modalChart = null;
 
 function openChartModal(slot) {
   const data = slotData[slot];
   if (!data) return;
 
-  const { labels, values } = aggregateByMonth(data.features);
+  const counts = aggregateByMonth(data.features);
+  const months = Object.keys(counts).sort();
+  const xLabels = months.map(m => {
+    const [y, mo] = m.split("-");
+    return new Date(+y, +mo - 1, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  });
+  const values = months.map(m => counts[m]);
+  const total  = values.reduce((s, v) => s + v, 0);
 
-  const total = values.reduce((s, v) => s + v, 0);
-  document.getElementById("chart-modal-name").textContent = `${data.label} — records per month`;
+  document.getElementById("chart-modal-name").textContent  = `${data.label} — records per month`;
   document.getElementById("chart-modal-total").textContent = `${total.toLocaleString()} total records`;
   document.getElementById("chart-modal").classList.add("open");
 
-  // Destroy previous chart instance if any
-  if (activeChart) { activeChart.destroy(); activeChart = null; }
+  if (modalChart) { modalChart.destroy(); modalChart = null; }
 
-  const ctx = document.getElementById("chart-canvas").getContext("2d");
-  activeChart = new Chart(ctx, {
+  const ctx = document.getElementById("chart-modal-canvas").getContext("2d");
+  modalChart = new Chart(ctx, {
     type: "line",
     data: {
-      labels,
+      labels: xLabels,
       datasets: [{
         data: values,
         borderColor: data.color,
@@ -1210,10 +1441,7 @@ function openChartModal(slot) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      interaction: {
-        mode: "index",
-        intersect: false,
-      },
+      interaction: { mode: "index", intersect: false },
       plugins: {
         legend: { display: false },
         tooltip: {
@@ -1223,28 +1451,19 @@ function openChartModal(slot) {
           titleColor: "#e8e8ee",
           bodyColor: "#e8e8ee",
           padding: 10,
-          callbacks: {
-            label: ctx => ` ${ctx.parsed.y.toLocaleString()} records`,
-          },
+          callbacks: { label: ctx => ` ${ctx.parsed.y.toLocaleString()} records` },
         },
       },
       scales: {
-        x: {
-          ticks: { color: "#7a7a8a", maxRotation: 45, autoSkip: true, maxTicksLimit: 18 },
-          grid:  { color: "#2a2a32" },
-        },
-        y: {
-          ticks: { color: "#7a7a8a" },
-          grid:  { color: "#2a2a32" },
-          beginAtZero: true,
-        },
+        x: { ticks: { color: "#7a7a8a", maxRotation: 45, autoSkip: true, maxTicksLimit: 18 }, grid: { color: "#2a2a32" } },
+        y: { ticks: { color: "#7a7a8a" }, grid: { color: "#2a2a32" }, beginAtZero: true },
       },
     },
     plugins: [{
       id: "crosshair",
       afterDraw(chart) {
         const { ctx, tooltip, chartArea: { top, bottom } } = chart;
-        if (!tooltip || !tooltip._active || tooltip._active.length === 0) return;
+        if (!tooltip || !tooltip._active || !tooltip._active.length) return;
         const x = tooltip._active[0].element.x;
         ctx.save();
         ctx.beginPath();
@@ -1262,15 +1481,13 @@ function openChartModal(slot) {
 
 document.getElementById("chart-modal-close").addEventListener("click", () => {
   document.getElementById("chart-modal").classList.remove("open");
-  if (activeChart) { activeChart.destroy(); activeChart = null; }
+  if (modalChart) { modalChart.destroy(); modalChart = null; }
 });
 document.getElementById("chart-modal").addEventListener("click", e => {
-  if (e.target === document.getElementById("chart-modal")) {
+  if (e.target === document.getElementById("chart-modal"))
     document.getElementById("chart-modal-close").click();
-  }
 });
 
-// Wire up chart buttons (primary is static; extras are dynamic via delegation)
 document.getElementById("chart-btn-0").addEventListener("click", () => openChartModal(0));
 document.getElementById("extra-datasets").addEventListener("click", e => {
   const btn = e.target.closest(".chart-btn");
@@ -1300,9 +1517,7 @@ document.getElementById("clear-btn").addEventListener("click", () => {
   primary.querySelector(".ss-trigger-text").classList.remove("chosen");
 
   // Reset UI state
-  disableChartButtons();
-  document.getElementById("chart-modal").classList.remove("open");
-  if (activeChart) { activeChart.destroy(); activeChart = null; }
+  clearSideChart();
   document.getElementById("map-info").classList.remove("visible");
   document.getElementById("splash").classList.remove("hidden");
   updateAddBtn();
