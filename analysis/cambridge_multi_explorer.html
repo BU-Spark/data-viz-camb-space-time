@@ -1092,12 +1092,16 @@ function renderTimeMap(datasets) {
     loopButton: true,
     backButton: true,
     timeSliderDragUpdate: true,
+    timeFormatFunction: t => new Date(t).toISOString().slice(0, 10),
     playerOptions: { transitionTime: 200, loop: false, startOver: true },
   }).addTo(map);
 
   // Override the loop/swirl button to reset to the first time step instead of toggling loop.
+  // Also strip the time portion from the date display — show only YYYY-MM-DD.
   requestAnimationFrame(() => {
-    const loopBtn = tdControl.getContainer().querySelector('.timecontrol-loop');
+    const container = tdControl.getContainer();
+
+    const loopBtn = container.querySelector('.timecontrol-loop');
     if (loopBtn) {
       const fresh = loopBtn.cloneNode(true); // clone strips all existing listeners
       loopBtn.replaceWith(fresh);
@@ -1106,6 +1110,23 @@ function renderTimeMap(datasets) {
         e.stopPropagation();
         if (timeDimension) timeDimension.setCurrentTimeIndex(0);
       });
+    }
+
+    // Watch the date label and keep only the date portion
+    const dateEl = container.querySelector('.timecontrol-date');
+    if (dateEl) {
+      let busy = false;
+      const trimToDate = () => {
+        if (busy) return;
+        const m = dateEl.innerHTML.match(/\d{4}-\d{2}-\d{2}/);
+        if (m && dateEl.innerHTML !== m[0]) {
+          busy = true;
+          dateEl.innerHTML = m[0];
+          busy = false;
+        }
+      };
+      trimToDate();
+      new MutationObserver(trimToDate).observe(dateEl, { childList: true, subtree: true, characterData: true });
     }
   });
 
