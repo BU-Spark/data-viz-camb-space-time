@@ -1004,7 +1004,9 @@ async function fetchDataset(datasetId, cfg) {
 // ════════════════════════════════════════════════════════════
 function detectFields(rows, cfgOverride) {
   if (!rows || rows.length === 0) return null;
-  const cols = Object.keys(rows[0]);
+  // Fix 1: scan ALL rows for column names — Socrata omits null fields per-row,
+  // so rows[0] alone can miss columns that appear later in the dataset.
+  const cols = [...new Set(rows.flatMap(r => Object.keys(r)))];
 
   const useLat  = cfgOverride.latField  && cfgOverride.latField  !== "latitude";
   const useLng  = cfgOverride.lngField  && cfgOverride.lngField  !== "longitude";
@@ -1012,7 +1014,11 @@ function detectFields(rows, cfgOverride) {
 
   const latField  = useLat  ? cfgOverride.latField  : cols.find(c => c.toLowerCase().includes("lat"));
   const lngField  = useLng  ? cfgOverride.lngField  : cols.find(c => c.toLowerCase().includes("lng") || c.toLowerCase().includes("lon"));
-  const timeField = useTime ? cfgOverride.timeField : cols.find(c => c.toLowerCase().includes("date") || c.toLowerCase().includes("time"));
+  // Fix 3: prefer columns with "date" in name over "time"-only columns — "time" alone
+  // often means time-of-day (e.g. "AM"/"PM") not a full timestamp.
+  const timeField = useTime ? cfgOverride.timeField
+    : cols.find(c => c.toLowerCase().includes("date"))
+    || cols.find(c => c.toLowerCase().includes("time"));
 
   if (!latField || !lngField || !timeField) {
     console.warn("Field auto-detect failed. Columns:", cols);
@@ -1035,8 +1041,11 @@ function buildGeoJSON(rows, cfg) {
 
   for (const row of rows) {
     const rawTime = row[timeField];
-    const rawLat  = parseFloat(row[latField]);
-    const rawLng  = parseFloat(row[lngField]);
+    // Fix 2: handle Socrata location objects {latitude: "42.3", longitude: "-71.1"}
+    const latVal  = row[latField];
+    const lngVal  = row[lngField];
+    const rawLat  = parseFloat(latVal && typeof latVal === "object" ? latVal.latitude  : latVal);
+    const rawLng  = parseFloat(lngVal && typeof lngVal === "object" ? lngVal.longitude : lngVal);
     if (!rawTime || isNaN(rawLat) || isNaN(rawLng)) { skipped++; continue; }
 
     features.push({
