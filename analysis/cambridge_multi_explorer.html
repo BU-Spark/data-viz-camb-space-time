@@ -1102,6 +1102,9 @@ function renderTimeMap(datasets) {
     backButton: true,
     timeSliderDragUpdate: true,
     timeFormatFunction: t => new Date(t).toISOString().slice(0, 10),
+    minSpeed: 1,
+    maxSpeed: 50,
+    speedStep: 1,
     playerOptions: { transitionTime: 200, loop: false, startOver: true },
   }).addTo(map);
 
