@@ -716,7 +716,6 @@ const DATASETS = [
   { id: "c552-ny5k", name: "Sprinkler and Standpipe Permits" },
   { id: "rh2v-p4tg", name: "Stormwater Permits" },
   { id: "agj6-qs4q", name: "Swimming Pool Permits" },
-  { id: "ix2w-bkix", name: "Temporary Food Service Permits" },
   { id: "4bmb-xuad", name: "Tent - Building Permits" },
   { id: "ryaf-48sr", name: "Tobacco Licenses without Food Service" },
   { id: "a5s6-4529", name: "Tool Truck Parking Permits" },
@@ -1019,6 +1018,7 @@ function detectFields(rows, cfgOverride) {
     console.warn("Field auto-detect failed. Columns:", cols);
     return null;
   }
+  console.log("detectFields resolved →", { latField, lngField, timeField }, "| all cols:", cols);
   return { latField, lngField, timeField };
 }
 
