@@ -1124,9 +1124,13 @@ function renderTimeMap(datasets) {
       });
     }
 
-    // Watch the date label and keep only the date portion
+    // Watch the date label and keep only the date portion; block clicks that toggle local/UTC format
     const dateEl = container.querySelector('.timecontrol-date');
     if (dateEl) {
+      // Disable the plugin's click-to-toggle-UTC behaviour
+      dateEl.style.cursor = 'default';
+      dateEl.style.pointerEvents = 'none';
+
       let busy = false;
       const trimToDate = () => {
         if (busy) return;
@@ -1139,6 +1143,68 @@ function renderTimeMap(datasets) {
       };
       trimToDate();
       new MutationObserver(trimToDate).observe(dateEl, { childList: true, subtree: true, characterData: true });
+    }
+
+    // Hide spinner arrows on the fps input (injected once)
+    const fpsStyle = document.createElement('style');
+    fpsStyle.textContent = 'input.fps-edit::-webkit-outer-spin-button, input.fps-edit::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }';
+    document.head.appendChild(fpsStyle);
+
+    // Make the speed text label editable on click
+    const speedText = container.querySelector('.speed');
+    if (speedText) {
+      const MIN_SPEED = 1;
+      const MAX_SPEED = 50;
+
+      speedText.style.cursor = 'text';
+      speedText.title = 'Click to type a value';
+
+      speedText.addEventListener('click', (e) => {
+        e.stopPropagation();
+
+        // Don't open a second input if one is already open
+        if (document.querySelector('.fps-edit')) return;
+
+        const current = parseInt(speedText.textContent, 10) || MIN_SPEED;
+        const rect = speedText.getBoundingClientRect();
+        const computed = window.getComputedStyle(speedText);
+
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.value = current;
+        input.className = 'fps-edit';
+        input.style.cssText = `
+          position: fixed;
+          left: ${rect.left}px; top: ${rect.top}px;
+          width: ${Math.max(rect.width + 12, 52)}px; height: ${rect.height}px;
+          font-size: ${computed.fontSize}; font-family: ${computed.fontFamily};
+          background: #2a2a2e; border: 1px solid #c8f542; border-radius: 3px;
+          color: #c8f542; text-align: center;
+          padding: 0 4px; margin: 0; outline: none; box-shadow: 0 0 6px rgba(200,245,66,0.3);
+          z-index: 9999;
+          -moz-appearance: textfield; appearance: textfield;
+        `;
+
+        document.body.appendChild(input);
+        input.focus();
+        input.select();
+
+        const commit = () => {
+          let val = parseInt(input.value, 10);
+          if (isNaN(val) || val < MIN_SPEED) val = MIN_SPEED;
+          if (val > MAX_SPEED) val = MAX_SPEED;
+          if (tdControl._player) {
+            tdControl._player.setTransitionTime(Math.round(1000 / val));
+          }
+          input.remove();
+        };
+
+        input.addEventListener('blur', commit);
+        input.addEventListener('keydown', e => {
+          if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+          if (e.key === 'Escape') { input.remove(); }
+        });
+      });
     }
   });
 
