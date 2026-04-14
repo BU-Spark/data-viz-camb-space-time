@@ -542,6 +542,76 @@
       color: var(--text) !important;
       border-color: var(--border) !important;
     }
+
+    /* ── THEME TOGGLE BUTTON ── */
+    #theme-toggle {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+      cursor: pointer;
+      padding: 5px 10px;
+      line-height: 1;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    #theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* ── LIGHT MODE VARIABLES ── */
+    html[data-theme="light"] {
+      --bg: #f2f2ee;
+      --panel: #ffffff;
+      --border: #d8d8d0;
+      --accent: #4e7c00;
+      --accent2: #006fa0;
+      --text: #18181f;
+      --muted: #686878;
+      --danger: #c02040;
+    }
+
+    /* Light mode specific overrides for elements with hardcoded colors */
+    html[data-theme="light"] #splash {
+      background: rgba(242,242,238,0.88);
+    }
+    html[data-theme="light"] #chart-modal {
+      background: rgba(0,0,0,0.35);
+    }
+    html[data-theme="light"] #chart-modal-box {
+      box-shadow: 0 16px 48px rgba(0,0,0,0.2);
+    }
+    html[data-theme="light"] .ss-panel {
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    }
+    html[data-theme="light"] .ss-option {
+      border-bottom-color: rgba(216,216,208,0.6);
+    }
+    html[data-theme="light"] .ss-option:hover {
+      background: rgba(78,124,0,0.07);
+    }
+    html[data-theme="light"] .leaflet-bar a {
+      background: #ffffff !important;
+      color: #18181f !important;
+      border-color: #d8d8d0 !important;
+    }
+    /* TimeDimension control bar */
+    html[data-theme="light"] .leaflet-control-timecontrol {
+      background: #ffffff !important;
+      border-color: #d8d8d0 !important;
+      color: #18181f !important;
+    }
+    html[data-theme="light"] .timecontrol-date,
+    html[data-theme="light"] .speed,
+    html[data-theme="light"] .leaflet-control-timecontrol button {
+      color: #18181f !important;
+    }
+    html[data-theme="light"] .timecontrol-slider .ui-slider {
+      background: #d8d8d0 !important;
+    }
+    html[data-theme="light"] .timecontrol-slider .ui-slider .ui-slider-handle {
+      background: #4e7c00 !important;
+      border-color: #4e7c00 !important;
+    }
   </style>
 </head>
 <body>
@@ -552,6 +622,7 @@
     <div class="logo">Cambridge <span>///</span> Open Data</div>
     <div class="header-strip-right">
       <span id="header-summary"></span>
+      <button id="theme-toggle" title="Toggle light / dark mode">☀</button>
       <button id="header-toggle">▲ Collapse</button>
       <button id="load-btn">Load Map</button>
       <button id="clear-btn">Clear</button>
@@ -725,6 +796,26 @@ const DATASETS = [
 ];
 
 // ════════════════════════════════════════════════════════════
+//  THEME HELPER
+// ════════════════════════════════════════════════════════════
+function isLight() { return document.documentElement.dataset.theme === 'light'; }
+function themeColors() {
+  const light = isLight();
+  return {
+    chartBg:    light ? '#ffffff'               : '#16161a',
+    chartBorder:light ? '#d8d8d0'               : '#2a2a32',
+    tickColor:  light ? '#686878'               : '#7a7a8a',
+    gridColor:  light ? '#e4e4dc'               : '#2a2a32',
+    titleColor: light ? '#18181f'               : '#e8e8ee',
+    bodyColor:  light ? '#18181f'               : '#e8e8ee',
+    crosshair:  light ? 'rgba(0,0,0,0.15)'      : 'rgba(255,255,255,0.15)',
+    playhead:   light ? 'rgba(0,0,0,0.7)'       : 'rgba(255,255,255,0.75)',
+    fpsInputBg: light ? '#f0f0ec'               : '#2a2a2e',
+    fpsAccent:  light ? '#4e7c00'               : '#c8f542',
+  };
+}
+
+// ════════════════════════════════════════════════════════════
 //  SLOT COLORS  — fixed per position, never reused
 //  0=cyan(primary)  1=orange  2=lime  3=purple  4=red
 //  (user to finalise slots 2–4 later)
@@ -732,10 +823,21 @@ const DATASETS = [
 const SLOT_COLORS = [
   "#42d9f5",  // slot 0 — cyan  (primary)
   "#f5a442",  // slot 1 — orange
-  "#c8f542",  // slot 2 — lime       ← placeholder, to be decided
-  "#c542f5",  // slot 3 — purple     ← placeholder, to be decided
-  "#f54260",  // slot 4 — red        ← placeholder, to be decided
+  "#c8f542",  // slot 2 — lime
+  "#c542f5",  // slot 3 — purple
+  "#f54260",  // slot 4 — red
 ];
+// Darker versions for light mode — same hues, more saturated
+const SLOT_COLORS_LIGHT = [
+  "#007fa8",  // slot 0 — dark teal
+  "#b85e00",  // slot 1 — dark amber
+  "#4e7c00",  // slot 2 — dark olive
+  "#8800cc",  // slot 3 — deep purple
+  "#bb0a2f",  // slot 4 — deep crimson
+];
+function slotColor(slot) {
+  return (isLight() ? SLOT_COLORS_LIGHT : SLOT_COLORS)[slot] ?? SLOT_COLORS[slot];
+}
 const MAX_DATASETS = 5;
 
 // Tracks which slots are currently occupied (primary always holds slot 0)
@@ -844,6 +946,78 @@ initSelect(document.getElementById("primary-select"));
 //  HEADER COLLAPSE TOGGLE
 // ════════════════════════════════════════════════════════════
 const appHeader    = document.getElementById("app-header");
+// ════════════════════════════════════════════════════════════
+//  THEME TOGGLE
+// ════════════════════════════════════════════════════════════
+const TILE_DARK  = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
+const TILE_LIGHT = "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
+
+document.getElementById("theme-toggle").addEventListener("click", () => {
+  const html = document.documentElement;
+  const goingLight = html.dataset.theme !== 'light';
+  html.dataset.theme = goingLight ? 'light' : 'dark';
+  document.getElementById("theme-toggle").textContent = goingLight ? '☾' : '☀';
+
+  // Swap map tile
+  baseTile.setUrl(goingLight ? TILE_LIGHT : TILE_DARK);
+
+  // Swap map dot colors for each active layer
+  for (const entry of activeLayers) {
+    const newColor = slotColor(entry.slot);
+    entry.color = newColor;
+
+    // Remove old tdLayer, rebuild geoLayer with new color, re-add
+    map.removeLayer(entry.tdLayer);
+    const newGeoLayer = L.geoJSON(entry.geojson, {
+      pointToLayer: (feature, latlng) =>
+        L.circleMarker(latlng, {
+          radius: 5, fillColor: newColor,
+          color: "transparent", fillOpacity: 0.75, weight: 0,
+        }),
+      onEachFeature: (feature, layer) => {
+        if (feature.properties.popup) layer.bindPopup(feature.properties.popup);
+      },
+    });
+    const newTdLayer = L.timeDimension.layer.geoJson(newGeoLayer, {
+      updateTimeDimension: false, duration: "P1M",
+      addlastPoint: false, waitForReady: true,
+    }).addTo(map);
+    entry.geoLayer = newGeoLayer;
+    entry.tdLayer  = newTdLayer;
+  }
+
+  // Update legend dots
+  document.querySelectorAll('#legend-items .legend-dot').forEach((dot, i) => {
+    if (activeLayers[i]) dot.style.background = activeLayers[i].color;
+  });
+  // Update header color dots
+  document.querySelectorAll('.color-dot').forEach(dot => {
+    const slot = parseInt(dot.closest('[data-slot]')?.dataset.slot ?? dot.closest('.dataset-row')?.querySelector('[data-slot]')?.dataset.slot);
+    if (!isNaN(slot)) dot.style.background = slotColor(slot);
+  });
+
+  // Update chart line/area colors
+  if (sideChart) {
+    const tc = themeColors();
+    sideChart.data.datasets.forEach((ds, i) => {
+      const newC = activeLayers[i] ? slotColor(activeLayers[i].slot) : ds.borderColor;
+      ds.borderColor     = newC;
+      ds.backgroundColor = newC + '22';
+    });
+    sideChart.options.plugins.tooltip.backgroundColor = tc.chartBg;
+    sideChart.options.plugins.tooltip.borderColor     = tc.chartBorder;
+    sideChart.options.plugins.tooltip.titleColor      = tc.titleColor;
+    sideChart.options.plugins.tooltip.bodyColor       = tc.bodyColor;
+    if (sideChart.options.plugins.legend.labels)
+      sideChart.options.plugins.legend.labels.color   = tc.tickColor;
+    sideChart.options.scales.x.ticks.color  = tc.tickColor;
+    sideChart.options.scales.x.grid.color   = tc.gridColor;
+    sideChart.options.scales.y.ticks.color  = tc.tickColor;
+    sideChart.options.scales.y.grid.color   = tc.gridColor;
+    sideChart.update();
+  }
+});
+
 const headerToggle = document.getElementById("header-toggle");
 
 headerToggle.addEventListener("click", () => {
@@ -882,7 +1056,7 @@ function addDatasetRow() {
   if (slot === null) return;
   usedSlots.add(slot);
 
-  const color  = SLOT_COLORS[slot];
+  const color  = slotColor(slot);
   const wrapId = `extra-select-${slot}`;
   const rowId  = `extra-row-${slot}`;
 
@@ -957,7 +1131,7 @@ const map = L.map("map", {
   attributionControl: false,
 });
 
-L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+let baseTile = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
   attribution: '&copy; <a href="https://carto.com/">CARTO</a>',
   subdomains: "abcd",
   maxZoom: 19,
@@ -1173,14 +1347,15 @@ function renderTimeMap(datasets) {
         input.type = 'number';
         input.value = current;
         input.className = 'fps-edit';
+        const ftc = themeColors();
         input.style.cssText = `
           position: fixed;
           left: ${rect.left}px; top: ${rect.top}px;
           width: ${Math.max(rect.width + 12, 52)}px; height: ${rect.height}px;
           font-size: ${computed.fontSize}; font-family: ${computed.fontFamily};
-          background: #2a2a2e; border: 1px solid #c8f542; border-radius: 3px;
-          color: #c8f542; text-align: center;
-          padding: 0 4px; margin: 0; outline: none; box-shadow: 0 0 6px rgba(200,245,66,0.3);
+          background: ${ftc.fpsInputBg}; border: 1px solid ${ftc.fpsAccent}; border-radius: 3px;
+          color: ${ftc.fpsAccent}; text-align: center;
+          padding: 0 4px; margin: 0; outline: none; box-shadow: 0 0 6px ${ftc.fpsAccent}44;
           z-index: 9999;
           -moz-appearance: textfield; appearance: textfield;
         `;
@@ -1208,7 +1383,7 @@ function renderTimeMap(datasets) {
     }
   });
 
-  for (const { geojson, color } of datasets) {
+  for (const { geojson, color, slot } of datasets) {
     geojson.features.sort((a, b) => a.properties.time.localeCompare(b.properties.time));
 
     const geoLayer = L.geoJSON(geojson, {
@@ -1227,7 +1402,7 @@ function renderTimeMap(datasets) {
       addlastPoint: false, waitForReady: true,
     }).addTo(map);
 
-    activeLayers.push({ geoLayer, tdLayer });
+    activeLayers.push({ geoLayer, tdLayer, geojson, slot, color });
   }
 
   document.getElementById("legend-items").innerHTML = datasets.map(d =>
@@ -1252,7 +1427,7 @@ function collectSelections() {
     selections.push({
       datasetId: primary.dataset.value,
       label:     primary.dataset.label,
-      color:     SLOT_COLORS[0],
+      color:     slotColor(0),
       slot:      0,
     });
   }
@@ -1264,7 +1439,7 @@ function collectSelections() {
       selections.push({
         datasetId: wrap.dataset.value,
         label:     wrap.dataset.label,
-        color:     SLOT_COLORS[slot] || SLOT_COLORS[1],
+        color:     slotColor(slot),
         slot,
       });
     }
@@ -1408,6 +1583,7 @@ function renderSideChart(datasets) {
   if (sideChart) { sideChart.destroy(); sideChart = null; }
 
   const ctx = document.getElementById("chart-canvas").getContext("2d");
+  const tc = themeColors();
   sideChart = new Chart(ctx, {
     type: "line",
     data: { labels: xLabels, datasets: chartDatasets },
@@ -1418,14 +1594,14 @@ function renderSideChart(datasets) {
       plugins: {
         legend: {
           display: datasets.length > 1,
-          labels: { color: "#7a7a8a", boxWidth: 10, font: { family: "'DM Mono', monospace", size: 10 } },
+          labels: { color: tc.tickColor, boxWidth: 10, font: { family: "'DM Mono', monospace", size: 10 } },
         },
         tooltip: {
-          backgroundColor: "#16161a",
-          borderColor: "#2a2a32",
+          backgroundColor: tc.chartBg,
+          borderColor: tc.chartBorder,
           borderWidth: 1,
-          titleColor: "#e8e8ee",
-          bodyColor: "#e8e8ee",
+          titleColor: tc.titleColor,
+          bodyColor: tc.bodyColor,
           padding: 10,
           callbacks: {
             label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()} records`,
@@ -1434,12 +1610,12 @@ function renderSideChart(datasets) {
       },
       scales: {
         x: {
-          ticks: { color: "#7a7a8a", maxRotation: 45, autoSkip: true, maxTicksLimit: 12 },
-          grid:  { color: "#2a2a32" },
+          ticks: { color: tc.tickColor, maxRotation: 45, autoSkip: true, maxTicksLimit: 12 },
+          grid:  { color: tc.gridColor },
         },
         y: {
-          ticks: { color: "#7a7a8a" },
-          grid:  { color: "#2a2a32" },
+          ticks: { color: tc.tickColor },
+          grid:  { color: tc.gridColor },
           beginAtZero: true,
         },
       },
@@ -1457,14 +1633,14 @@ function renderSideChart(datasets) {
           ctx.moveTo(x, top);
           ctx.lineTo(x, bottom);
           ctx.lineWidth = 1;
-          ctx.strokeStyle = "rgba(255,255,255,0.15)";
+          ctx.strokeStyle = themeColors().crosshair;
           ctx.setLineDash([4, 4]);
           ctx.stroke();
           ctx.restore();
         },
       },
       {
-        // Playhead — solid white line driven by TimeDimension
+        // Playhead — solid line driven by TimeDimension
         id: "playhead",
         afterDraw(chart) {
           if (chartPlayheadIdx < 0 || chartPlayheadIdx >= chartMonths.length) return;
@@ -1477,7 +1653,7 @@ function renderSideChart(datasets) {
           ctx.moveTo(x, top);
           ctx.lineTo(x, bottom);
           ctx.lineWidth = 2;
-          ctx.strokeStyle = "rgba(255,255,255,0.75)";
+          ctx.strokeStyle = themeColors().playhead;
           ctx.setLineDash([]);
           ctx.stroke();
           ctx.restore();
@@ -1522,6 +1698,7 @@ function openChartModal(slot) {
   if (modalChart) { modalChart.destroy(); modalChart = null; }
 
   const ctx = document.getElementById("chart-modal-canvas").getContext("2d");
+  const tc2 = themeColors();
   modalChart = new Chart(ctx, {
     type: "line",
     data: {
@@ -1544,18 +1721,18 @@ function openChartModal(slot) {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: "#16161a",
-          borderColor: "#2a2a32",
+          backgroundColor: tc2.chartBg,
+          borderColor: tc2.chartBorder,
           borderWidth: 1,
-          titleColor: "#e8e8ee",
-          bodyColor: "#e8e8ee",
+          titleColor: tc2.titleColor,
+          bodyColor: tc2.bodyColor,
           padding: 10,
           callbacks: { label: ctx => ` ${ctx.parsed.y.toLocaleString()} records` },
         },
       },
       scales: {
-        x: { ticks: { color: "#7a7a8a", maxRotation: 45, autoSkip: true, maxTicksLimit: 18 }, grid: { color: "#2a2a32" } },
-        y: { ticks: { color: "#7a7a8a" }, grid: { color: "#2a2a32" }, beginAtZero: true },
+        x: { ticks: { color: tc2.tickColor, maxRotation: 45, autoSkip: true, maxTicksLimit: 18 }, grid: { color: tc2.gridColor } },
+        y: { ticks: { color: tc2.tickColor }, grid: { color: tc2.gridColor }, beginAtZero: true },
       },
     },
     plugins: [{
@@ -1569,7 +1746,7 @@ function openChartModal(slot) {
         ctx.moveTo(x, top);
         ctx.lineTo(x, bottom);
         ctx.lineWidth = 1;
-        ctx.strokeStyle = "rgba(255,255,255,0.2)";
+        ctx.strokeStyle = themeColors().crosshair;
         ctx.setLineDash([4, 4]);
         ctx.stroke();
         ctx.restore();
