@@ -1012,8 +1012,10 @@ document.getElementById("theme-toggle").addEventListener("click", () => {
       sideChart.options.plugins.legend.labels.color   = tc.tickColor;
     sideChart.options.scales.x.ticks.color  = tc.tickColor;
     sideChart.options.scales.x.grid.color   = tc.gridColor;
+    sideChart.options.scales.x.title.color  = tc.tickColor;
     sideChart.options.scales.y.ticks.color  = tc.tickColor;
     sideChart.options.scales.y.grid.color   = tc.gridColor;
+    sideChart.options.scales.y.title.color  = tc.tickColor;
     sideChart.update();
   }
 });
@@ -1612,10 +1614,12 @@ function renderSideChart(datasets) {
         x: {
           ticks: { color: tc.tickColor, maxRotation: 45, autoSkip: true, maxTicksLimit: 12 },
           grid:  { color: tc.gridColor },
+          title: { display: true, text: 'Time', color: tc.tickColor, font: { family: "'DM Mono', monospace", size: 10 } },
         },
         y: {
           ticks: { color: tc.tickColor },
           grid:  { color: tc.gridColor },
+          title: { display: true, text: 'Counts', color: tc.tickColor, font: { family: "'DM Mono', monospace", size: 10 } },
           beginAtZero: true,
         },
       },
@@ -1731,8 +1735,8 @@ function openChartModal(slot) {
         },
       },
       scales: {
-        x: { ticks: { color: tc2.tickColor, maxRotation: 45, autoSkip: true, maxTicksLimit: 18 }, grid: { color: tc2.gridColor } },
-        y: { ticks: { color: tc2.tickColor }, grid: { color: tc2.gridColor }, beginAtZero: true },
+        x: { ticks: { color: tc2.tickColor, maxRotation: 45, autoSkip: true, maxTicksLimit: 18 }, grid: { color: tc2.gridColor }, title: { display: true, text: 'Time', color: tc2.tickColor, font: { family: "'DM Mono', monospace", size: 13 } } },
+        y: { ticks: { color: tc2.tickColor }, grid: { color: tc2.gridColor }, beginAtZero: true, title: { display: true, text: 'Counts', color: tc2.tickColor, font: { family: "'DM Mono', monospace", size: 13 } } },
       },
     },
     plugins: [{
