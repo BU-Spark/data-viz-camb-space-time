@@ -986,9 +986,14 @@ document.getElementById("theme-toggle").addEventListener("click", () => {
     entry.tdLayer  = newTdLayer;
   }
 
-  // Update legend dots
+  // Update map legend dots
   document.querySelectorAll('#legend-items .legend-dot').forEach((dot, i) => {
     if (activeLayers[i]) dot.style.background = activeLayers[i].color;
+  });
+  // Update chart panel legend dots
+  document.querySelectorAll('#chart-panel-legend .chart-legend-dot').forEach(dot => {
+    const slot = parseInt(dot.dataset.slot, 10);
+    if (!isNaN(slot)) dot.style.background = slotColor(slot);
   });
   // Update header color dots
   document.querySelectorAll('.color-dot').forEach(dot => {
@@ -1564,7 +1569,7 @@ function renderSideChart(datasets) {
   // Legend with colored dots + total counts
   document.getElementById("chart-panel-legend").innerHTML = datasets.map(d =>
     `<div class="chart-legend-item">
-       <span class="chart-legend-dot" style="background:${d.color}"></span>
+       <span class="chart-legend-dot" data-slot="${d.slot}" style="background:${d.color}"></span>
        <span class="chart-legend-label">${d.label}</span>
        <span class="chart-legend-total">${d.geojson.features.length.toLocaleString()} records</span>
      </div>`
