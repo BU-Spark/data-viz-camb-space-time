@@ -537,6 +537,27 @@
     .legend-item { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
     .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
 
+    /* ── MAP TITLE ── */
+    #map-title {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 500;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 18px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--text);
+      white-space: nowrap;
+      pointer-events: none;
+      letter-spacing: 0.01em;
+    }
+    #map-title span { color: var(--accent); }
+
     .leaflet-bar a {
       background: var(--panel) !important;
       color: var(--text) !important;
@@ -689,6 +710,8 @@
   <!-- Map wrapper -->
   <div style="position:relative; flex:1; display:flex; min-width:0;">
     <div id="map"></div>
+
+    <div id="map-title">Cambridge City Data Over Time<span>:</span> Selected Datasets</div>
 
     <div id="splash">
       <div class="splash-title">Cambridge <span>Open Data</span> Explorer</div>
