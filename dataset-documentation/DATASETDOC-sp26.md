@@ -36,7 +36,7 @@ https://data.cambridgema.gov/resource/[DATASET-ID].json?$limit=50000&$$app_token
 
 ## Datasets Used
 
-The project identified **73 Cambridge Open Data datasets** that contain both location data (latitude/longitude) and date information — the two ingredients needed for a space-time map. They span a wide range of city services and records.
+The project initially identified **73 Cambridge Open Data datasets** that contain both location data (latitude/longitude) and date information — the two ingredients needed for a space-time map. After quality checks, 2 were removed due to unmappable data, leaving **71 supported datasets**. They span a wide range of city services and records.
 
 ### Key Datasets
 
@@ -56,7 +56,7 @@ A complete list of all 73 datasets, with their IDs and names, is in [datapipelin
 
 ### Datasets with Known Issues
 
-During development, **11 datasets** were found to have data quality problems — for example, missing location fields, inconsistent date formats, or empty records. These are documented in [datapipelines/dataset_error_report.csv](datapipelines/dataset_error_report.csv) with notes on what went wrong for each one. They are excluded from the map until the underlying data is fixed on the portal.
+During development, **11 datasets** were found to have data quality problems. Of those, 9 had non-standard column names that were resolved by adding custom field mappings in the application — those datasets are fully supported. The remaining 2 had zero mappable rows due to missing or invalid coordinates across all records and were permanently excluded. All 11 are documented in [datapipelines/dataset_error_report.csv](datapipelines/dataset_error_report.csv).
 
 ---
 
@@ -92,7 +92,7 @@ The main deliverable is a single HTML file — [main.html](main.html) — that c
 
 ### What Users Can Do
 
-- **Select datasets** from a dropdown list of all 73 valid Cambridge datasets.
+- **Select datasets** from a dropdown list of all 71 supported Cambridge datasets.
 - **Layer up to 5 datasets** simultaneously, each shown in a different color.
 - **Play, pause, and scrub** a time slider to watch events accumulate or move over time.
 - **Switch between dark and light map backgrounds.**
