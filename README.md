@@ -188,3 +188,9 @@ Multiple datasets loaded simultaneously, each in a distinct color on both the ma
 8. Use the **☀ / ☾ toggle** in the top-right to switch between dark and light mode.
 9. Click **▲ Collapse** to hide the header and maximize the map view.
 10. Click **Clear** to reset the map and start over.
+
+### J. AI Usage:
+
+- We used AI to generate code for this project.
+- We used AI to help with README documentation.
+- All slides were made by hand with AI used for ideas.
