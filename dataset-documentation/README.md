@@ -211,8 +211,21 @@ Multiple datasets loaded simultaneously, each in a distinct color on both the ma
 9. Click **▲ Collapse** to hide the header and maximize the map view.
 10. Click **Clear** to reset the map and start over.
 
+**Example Usage: Electrical Permits vs. Gas Permits**
+
+1. In the first dataset dropdown, search for and select **"Electrical Permits"**.
+2. Click **+ Add additional dataset** and select **"Gas Permits"** from the second dropdown.
+3. Click **Load Map** — both datasets will appear as dots on the map in two different colors.
+4. Press **Play** on the time controls to watch permits accumulate across Cambridge over the years.
+5. Observe the side panel chart to compare how the volume of electrical vs. gas permits has changed month by month.
+6. Click **⬡ Chart** next to either dataset to open a full-screen view of that permit type's trend over time.
+7. Click any dot on the map to see the address and details for that specific permit.
+
+
+
 ### J. AI Usage:
 
 - We used AI to generate code for this project.
 - We used AI to help with README documentation.
 - All slides were made by hand with AI used for ideas.
+
