@@ -126,6 +126,8 @@ The visualization uses a qualitative palette of exactly five colors — one per 
 
 The final deliverable is a fully functional, browser-based interactive visualization tool — [main.html](main.html) — that requires no installation or server to run. It connects live to the Cambridge Open Data Portal and allows any user to select, animate, and compare up to five geospatial datasets simultaneously across time. The tool is self-contained in a single HTML file with all logic, styling, and configuration included.
 
+Final deliverable can be viewed live at [cambridge-space-time-data-explorer.vercel.app](https://cambridge-space-time-data-explorer.vercel.app/) or by opening `main.html` directly in a web browser.
+
 ## Video Demo:
 
 [▶ Watch the demo on Google Drive](https://drive.google.com/file/d/1o39rzzkenvCqftniDLoGqeWenSLe6lwj/view?usp=drive_link)
