@@ -219,7 +219,7 @@ Multiple datasets loaded simultaneously, each in a distinct color on both the ma
 4. Press **Play** on the time controls to watch permits accumulate across Cambridge over the years.
 5. Observe the side panel chart to compare how the volume of electrical vs. gas permits has changed month by month.
 6. Click **⬡ Chart** next to either dataset to open a full-screen view of that permit type's trend over time.
-7. Click any dot on the map to see the address and details for that specific permit.
+7. Click **☀ / ☾** to switch to light mode and see how the colors adapt for visibility.
 
 
 
