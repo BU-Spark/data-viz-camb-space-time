@@ -1,5 +1,7 @@
 # DS 594 Project City of Cambridge Open Data Program Spring 2025
 
+**Live Site:** [cambridge-space-time-data-explorer.vercel.app](https://cambridge-space-time-data-explorer.vercel.app/)
+
 ## Project Overview
 
 The Space-Time Data Explorer aims to be an interactive data visualization tool designed to improve how users explore and interpret time-based and geospatial datasets published through the City of Cambridge Open Data Portal.
@@ -22,6 +24,14 @@ List each team member, along with each individual at the client that will be par
 ### B. User Stories:
 
 *As a non-technical Cambridge resident who is interested in the city's publicly available data, I would like a simple way to explore datasets with time and space dimensions so that I can understand how events, trends, or conditions in my city change over time and across geographic locations without needing advanced technical skills.*
+
+#### Main Stakeholders
+
+Our project has a very wide potential audience but focuses on two main groups:
+
+- **Curious residents and data enthusiasts** - People who want to play with and understand more about Cambridge's public data, explore patterns across the city, and draw their own insights without needing a data background.
+- **Non-technical users** - People who would not be able to build or configure this kind of tool themselves and rely on featured projects that the Open Data Portal makes available, such as this one, to interact with the data in a meaningful way.
+
 
 
 ### C. Proposed Solutions:
@@ -122,6 +132,14 @@ The final deliverable is a fully functional, browser-based interactive visualiza
 
 ## Design Decisions:
 
+**Chart Types**
+
+The tool uses three complementary views, each suited to a different mode of exploration:
+
+- **Animated Map** — A Leaflet-based geospatial view where each record is plotted as a colored dot at its lat/lng coordinates. The map animates week-by-week, making spatial clustering and geographic patterns immediately visible. This is the primary view and the most intuitive for non-technical users.
+- **Multi-Series Line Chart (Side Panel)** — A Chart.js line chart showing records per month for all loaded datasets on one shared axis. This view is always visible alongside the map and includes a live playhead that moves in sync with the map animation, linking the temporal and spatial views together.
+- **Per-Dataset Modal Chart** — An individual line chart for a single dataset, opened by clicking the Chart button on any dataset row. This gives a focused, uncluttered view of one dataset's trend over its full time range, with hover tooltips showing exact monthly counts.
+
 **Pre-attentive Attributes**
 
 Color is the primary pre-attentive attribute — each dataset is assigned one of five distinct colors applied consistently to both map dots and chart lines, allowing users to instantly associate a dot on the map with a line in the chart without reading a label. Size is used sparingly: the bold **Syne** typeface is reserved for titles and buttons to create a clear weight hierarchy against the monospaced **DM Mono** used for data and UI text. The animated playback itself is a pre-attentive motion cue — dots appearing and disappearing on the map draw the eye to spatial patterns without requiring the user to interpret axes.
@@ -175,6 +193,8 @@ Multiple datasets loaded simultaneously, each in a distinct color on both the ma
    open main.html
    ```
    Or simply double-click `main.html` in your file explorer. Alternatively, serve it with a local server to avoid browser `file://` restrictions — e.g. VS Code's Live Server extension, or `python3 -m http.server` then navigate to `localhost:8000/main.html`.
+
+3. Access the live version of the site at [cambridge-space-time-data-explorer.vercel.app](https://cambridge-space-time-data-explorer.vercel.app/).
 
 **Using the Explorer**
 
