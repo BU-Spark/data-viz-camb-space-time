@@ -139,12 +139,12 @@ Final deliverable can be viewed live at [cambridge-space-time-data-explorer.verc
 The tool uses three complementary views, each suited to a different mode of exploration:
 
 - **Animated Map** — A Leaflet-based geospatial view where each record is plotted as a colored dot at its lat/lng coordinates. The map animates week-by-week, making spatial clustering and geographic patterns immediately visible. This is the primary view and the most intuitive for non-technical users.
-- **Multi-Series Line Chart (Side Panel)** — A Chart.js line chart showing records per month for all loaded datasets on one shared axis. This view is always visible alongside the map and includes a live playhead that moves in sync with the map animation, linking the temporal and spatial views together.
+- **Multi-Series Line Chart (Side Panel)** — A line chart showing records per month for all loaded datasets on one shared axis. This view is always visible alongside the map and includes a live playhead that moves in sync with the map animation, linking the temporal and spatial views together.
 - **Per-Dataset Modal Chart** — An individual line chart for a single dataset, opened by clicking the Chart button on any dataset row. This gives a focused, uncluttered view of one dataset's trend over its full time range, with hover tooltips showing exact monthly counts.
 
 **Pre-attentive Attributes**
 
-Color is the primary pre-attentive attribute — each dataset is assigned one of five distinct colors applied consistently to both map dots and chart lines, allowing users to instantly associate a dot on the map with a line in the chart without reading a label. Size is used sparingly: the bold **Syne** typeface is reserved for titles and buttons to create a clear weight hierarchy against the monospaced **DM Mono** used for data and UI text. The animated playback itself is a pre-attentive motion cue — dots appearing and disappearing on the map draw the eye to spatial patterns without requiring the user to interpret axes.
+Color is the primary pre-attentive attribute — each dataset is assigned one of five distinct colors applied consistently to both map dots and chart lines, allowing users to instantly associate a dot on the map with a line in the chart without reading a label. Size is used sparingly: the bold **Syne** typeface font is reserved for titles and buttons to create a clear weight hierarchy against the monospaced **DM Mono** font used for data and UI text. The animated playback itself is a pre-attentive motion cue — dots appearing and disappearing on the map draw the eye to spatial patterns without requiring the user to interpret axes.
 
 **Labels**
 
