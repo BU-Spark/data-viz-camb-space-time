@@ -198,6 +198,14 @@ Multiple datasets loaded simultaneously, each in a distinct color on both the ma
 
 3. Access the live version of the site at [cambridge-space-time-data-explorer.vercel.app](https://cambridge-space-time-data-explorer.vercel.app/).
 
+**Rerunning the data pipeline notebooks (optional)**
+
+The app runs entirely in the browser and does not require Python. To rerun the notebooks in `datapipelines/` or `eda/`:
+
+```bash
+pip install sodapy pandas folium branca matplotlib requests python-dotenv
+```
+
 **Using the Explorer**
 
 1. In the header, use the **Dataset** dropdown to search for and select a Cambridge dataset. Type to filter by name.
