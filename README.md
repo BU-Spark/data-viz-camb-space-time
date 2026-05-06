@@ -88,7 +88,7 @@ The Cambridge Open Data Portal contains 445 total assets. Using Python and Panda
 
 **1b. Dataset Quality Check** ([datapipelines/error_datasets.ipynb](datapipelines/error_datasets.ipynb))
 
-The field-detection and row-filtering logic from the visualization was replicated in Python and Pandas to identify which datasets would fail at runtime. Of the 73 candidates, 11 were flagged as potential issues — either because field names could not be auto-detected or because rows lacked valid coordinates. Upon deeper inspection, 2 datasets were found to have zero mappable rows due to having too many null values, and were removed. The other 9 issues stemmed from non-standard column names that the auto-detection logic could not match. To resolve this, column name mappings were standardized in the application configuration, allowing all 9 of those datasets to be supported, leaving 71 supported datasets in the final version of the application and in the [datapipelines/working_datasets_name_id.csv](datapipelines/working_datasets_name_id.csv) file.
+The field-detection and row-filtering logic from the visualization was replicated in Python and Pandas to identify which datasets would fail at runtime. Of the 73 candidates, 11 were flagged as potential issues — either because field names could not be auto-detected or because rows lacked valid coordinates. Upon deeper inspection, 2 datasets were found to have zero mappable rows due to having too many null values, and were removed. The other 9 issues stemmed from non-standard column names that the auto-detection logic could not match. To resolve this, column name mappings were standardized in the application configuration, allowing all 9 of those datasets to be supported, leaving 71 supported datasets in the final version of the application. The list of all candidate datasets is preserved in [datapipelines/matching_datasets_name_id.csv](datapipelines/matching_datasets_name_id.csv); the runtime list of 71 supported datasets is configured directly inside [main.html](main.html).
 
 **2. Runtime Data Fetching, Cleaning, and Summarization** ([main.html](main.html))
 
@@ -186,7 +186,7 @@ Multiple datasets loaded simultaneously, each in a distinct color on both the ma
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/joshleeds/data-viz-camb-space-time.git
+   git clone https://github.com/BU-Spark/data-viz-camb-space-time.git
    cd data-viz-camb-space-time
    ```
 
@@ -205,6 +205,58 @@ The app runs entirely in the browser and does not require Python. To rerun the n
 ```bash
 pip install sodapy pandas folium branca matplotlib requests python-dotenv
 ```
+
+**Environment Variables**
+
+The browser app (`main.html`) requires no environment variables — it queries the public Socrata API directly. The Python notebooks optionally read a single variable from a local `.env` file:
+
+| Variable | Required? | Purpose |
+| --- | --- | --- |
+| `SOCRATA_API_KEY` | Optional | Socrata app token. Without it the API still works but is rate-limited. Create one at [data.cambridgema.gov](https://data.cambridgema.gov/) → Profile → Developer Settings. |
+
+`.env` is gitignored. Create your own at the repo root if running the notebooks:
+
+```
+SOCRATA_API_KEY=your_token_here
+```
+
+No other API keys, logins, or service credentials are used by this project.
+
+### K. Future Work / Handoff Notes
+
+This section is for the team picking up the project next semester.
+
+**What's in this repo**
+- `main.html` — the entire web app, self-contained (HTML + JS + CSS, no build step)
+- `datapipelines/` — Python notebooks that scan the Cambridge Open Data Portal and identify which datasets have lat/lng/date columns; produced the supported-dataset list
+- `eda/` — exploratory notebooks and prototype visualizations
+- `dataset-documentation/` — Spark dataset documentation
+- `docs/index.html` — GitHub Pages mirror of the live app
+- `README_photos/` — screenshots used in this README
+
+**Where to start**
+1. Open `main.html` directly in a browser to run the app — no setup needed.
+2. The supported-dataset list is configured at the top of `main.html` (search for the dataset config block). To add or remove datasets, edit that list.
+3. To re-discover datasets from the Cambridge portal, run `datapipelines/dataset_pipeline.ipynb` followed by `datapipelines/error_datasets.ipynb`.
+
+**Suggested next tasks**
+- **Multi-city support.** The app is currently hard-coded to `data.cambridgema.gov`. The original project description calls for the tool to be platform-agnostic across any Socrata-backed city. Generalize the API host into a configurable parameter and add a city selector.
+- **Non-point geometries.** The renderer only plots lat/lng points. Many Socrata datasets contain lines (streets, routes) and polygons (districts, parcels) that are currently skipped. Add support for line and polygon rendering on the Leaflet map.
+- **Filter UI.** Add per-dataset attribute filters (status, type, category) and a global filter to narrow records by department or topic.
+- **Heatmap / density layer.** Provide an alternative to dot rendering for high-volume datasets (e.g. 311 service requests).
+- **Variable temporal aggregation.** The chart currently buckets monthly only. Support daily / weekly / yearly bucketing tied to zoom level.
+- **URL state persistence.** Encode selected datasets, time range, and map position in URL params so users can share configured views.
+- **Export.** Allow users to download the current view as PNG and the filtered records as CSV.
+- **Mobile layout.** The current layout is desktop-optimized; add a responsive mobile view.
+- **Pipeline automation.** `dataset_pipeline.ipynb` is rerun-able but manual. Schedule it with GitHub Actions so the supported-dataset list stays current as Cambridge publishes new data.
+- **Dataset metadata in UI.** Surface Socrata-provided descriptions, last-updated timestamps, and row counts when a dataset is selected.
+- **Accessibility audit.** WCAG color-contrast review (especially Light Mode), keyboard navigation for time controls and dataset rows, and screen-reader labels for the map and charts.
+
+**Tips for getting started efficiently**
+- The entire frontend lives in one file (`main.html`). It's long but fully readable top-to-bottom — search for section comments before reaching for grep.
+- Test changes by simply reopening `main.html` in a browser; for `fetch()` to work without CORS issues, serve via `python3 -m http.server` rather than opening from `file://`.
+- Cambridge's Socrata endpoints are public; you do not need credentials to develop or test.
+- Before adding a new dataset to the supported list, run it through `datapipelines/error_datasets.ipynb` to catch coordinate-validity issues early.
 
 **Using the Explorer**
 
